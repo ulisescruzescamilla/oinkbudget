@@ -13,6 +13,7 @@ import type { CategoryType } from '@/types/CategoryType';
 import { AppError, isNetworkError } from '@/utils/errorHandler';
 import { formatApiDate, formatApiDateTime, parseApiDate } from '@/utils/formatting';
 import { isOnline, recordApiOutcome, subscribeNetwork } from '@/utils/networkStatus';
+import { getToken } from '@/utils/tokenStorage';
 import * as accountRepository from '@/database/accountRepository';
 import * as budgetRepository from '@/database/budgetRepository';
 import * as balanceRepository from '@/database/balanceRepository';
@@ -182,11 +183,15 @@ async function replay(item: SyncQueueItem): Promise<void> {
   }
 }
 
-/** Replays every pending queued write against the API, in dependency order. No-ops if already syncing or offline. */
+/** Replays every pending queued write against the API, in dependency order. No-ops if already syncing, offline or signed out. */
 export async function runSync(): Promise<{ succeeded: number; failed: number }> {
   if (isSyncing || !isOnline()) return { succeeded: 0, failed: 0 };
 
   isSyncing = true;
+  if (!(await getToken())) {
+    isSyncing = false;
+    return { succeeded: 0, failed: 0 };
+  }
   await notify();
 
   let succeeded = 0;
@@ -212,6 +217,11 @@ export async function runSync(): Promise<{ succeeded: number; failed: number }> 
           // an attempt, and stop here — every remaining item would only wait on the same
           // dead connection.
           recordApiOutcome(false);
+          await syncQueueRepository.markPending(item.id);
+          break;
+        }
+        if ((err as AppError).status === 401) {
+          // The session ended, the item itself is fine: keep it for after the next login.
           await syncQueueRepository.markPending(item.id);
           break;
         }
@@ -261,6 +271,7 @@ const toBalanceType = (b: ApiBalance): BalanceType => ({ ...b, created_at: new D
  * than mirroring the user's entire history on every reconnect.
  */
 async function refreshLocalMirror(): Promise<void> {
+  if (!(await getToken())) return;
   try {
     const [accountsRes, budgetsRes, balancesRes] = await Promise.all([
       apiClient.get<ApiAccount[]>('/accounts'),
@@ -272,15 +283,23 @@ async function refreshLocalMirror(): Promise<void> {
     await budgetRepository.replaceAllFromServer(budgetsRes.data.map(toBudgetType));
     await balanceRepository.replaceAllFromServer(balancesRes.data.map(toBalanceType));
   } catch (err) {
+    if ((err as AppError).status === 401) return;
     if (!isNetworkError(err as AppError)) throw err;
     recordApiOutcome(false);
   }
 }
 
+/** Uploads queued writes and then refreshes the local mirror, in the background. */
+export function syncNow(): void {
+  void runSync()
+    .then(refreshLocalMirror)
+    .catch((err) => console.error('[sync] background sync failed', err));
+}
+
 /** Wires reconnect-triggered and periodic sync attempts. Call once at app startup; returns a teardown function. */
 export function initAutoSync(): () => void {
   const unsubscribeNet = subscribeNetwork((online) => {
-    if (online) void runSync().then(refreshLocalMirror);
+    if (online) syncNow();
   });
   const interval = setInterval(() => {
     if (isOnline()) void runSync();
