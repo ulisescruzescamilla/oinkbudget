@@ -7,7 +7,7 @@ import { clearRecentPicks } from '@/utils/recentPicks';
 export const authService = {
   /**
    * Signs in and stores the token. When the account differs from the previous
-   * one, the data cached on the device is erased first, so it is neither shown
+   * one, the data cached on the device is erased, so it is neither shown
    * to nor uploaded by the new account.
    */
   async login(payload: LoginPayload): Promise<void> {
