@@ -17,6 +17,7 @@ jest.mock('@/database/balanceRepository');
 jest.mock('@/database/expenseRepository');
 jest.mock('@/database/incomeRepository');
 jest.mock('@/database/syncQueueRepository');
+jest.mock('@/utils/tokenStorage', () => ({ getToken: jest.fn(async () => 'jwt') }));
 jest.mock('@/utils/networkStatus', () => ({
   isOnline: jest.fn(),
   recordApiOutcome: jest.fn(),
@@ -55,6 +56,18 @@ describe('syncService', () => {
 
       expect(result).toEqual({ succeeded: 0, failed: 0 });
       expect(syncQueueRepository.dequeuePending).not.toHaveBeenCalled();
+    });
+
+    it('keeps the item queued without spending an attempt when the session ended', async () => {
+      (isOnline as jest.Mock).mockReturnValue(true);
+      (syncQueueRepository.dequeuePending as jest.Mock).mockResolvedValue([queueItem()]);
+      (apiClient.post as jest.Mock).mockRejectedValue({ message: 'Unauthenticated', status: 401 });
+
+      const result = await runSync();
+
+      expect(result).toEqual({ succeeded: 0, failed: 0 });
+      expect(syncQueueRepository.markPending).toHaveBeenCalledWith(1);
+      expect(syncQueueRepository.markFailed).not.toHaveBeenCalled();
     });
 
     it('replays a pending create against the API and marks it succeeded', async () => {
