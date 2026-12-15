@@ -1,7 +1,6 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import type { AuthTokenType } from '@/types/AuthType';
 import { getToken, saveToken, clearToken } from '@/utils/tokenStorage';
-import { normalizeError } from '@/utils/errorHandler';
 import { emitSessionExpired } from '@/utils/session';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://app.home.lab:8081/api';
@@ -71,7 +70,7 @@ apiClient.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(normalizeError(error))
+  (error) => Promise.reject(error)
 );
 
 // Renew the token on 401 and replay the request once; normalize every error.
@@ -89,19 +88,15 @@ apiClient.interceptors.response.use(
       return Promise.reject(normalizeError(error));
     }
 
-    // A request sent with an older token only needs replaying, not another refresh.
-    if (config.headers.Authorization === `Bearer ${token}`) {
-      try {
-        await refreshToken(token);
-      } catch (refreshError) {
-        // Unreachable API: report that, so callers fall back to local data.
-        return Promise.reject(normalizeError(isRejected(refreshError) ? error : refreshError));
-      }
+    try {
+      const newToken = await refreshToken(token);
+      config.headers.Authorization = `Bearer ${newToken}`;
+      config._retried = true;
+      return apiClient(config);
+    } catch (refreshError) {
+      return Promise.reject(normalizeError(refreshError));
     }
-
-    config._retried = true;
-    return apiClient(config);
   }
 );
 
-export default apiClient;
+export { LOGIN_PATH };
