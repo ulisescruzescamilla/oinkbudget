@@ -20,6 +20,7 @@ const SCREENS = {
 
 function App() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const [auth, setAuth] = useState("splash"); // splash -> login -> app
   const [screen, setScreen] = useState("home");
   const [addMode, setAddMode] = useState("expense");
   const [prevScreen, setPrevScreen] = useState("home");
@@ -42,6 +43,7 @@ function App() {
     { id: "categories", icon: "tag", label: "Presupuestos recurrentes", sub: "Crea, edita y elimina tus presupuestos recurrentes", onClick: () => { setMenu(false); openSub("categories"); } },
     { id: "txcats", icon: "filter", label: "Categorías", sub: "Clasifica tus ingresos y gastos", onClick: () => { setMenu(false); openSub("txcats"); } },
     { id: "theme", icon: isDark ? "sun" : "moon", label: "Modo oscuro", toggle: isDark, onClick: () => setTweak("theme", isDark ? "light" : "dark") },
+    { id: "logout", icon: "logout", label: "Cerrar sesión", onClick: () => { setMenu(false); setAuth("login"); } },
   ];
   const [newBudget, setNewBudget] = useState(false);
   const [newAccount, setNewAccount] = useState(false);
@@ -71,6 +73,10 @@ function App() {
            style={{ "--font": fontStack }}>
         <div className="phone" style={{ fontFamily: fontStack }}>
 
+          {auth === "splash" && <Splash onDone={() => setAuth("login")} />}
+          {auth === "login" && <Login onLogin={() => { setScreen("home"); setAuth("app"); }} />}
+
+          {auth === "app" && <>
           {/* status bar */}
           <div className="statusbar">
             <span>9:41</span>
@@ -158,6 +164,7 @@ function App() {
             {catForm && <CategoryForm key={catForm.id} editName={catForm.editName} kind={catForm.kind} dark={dark}
               onSaved={catForm.onSaved} onClose={() => setCatForm(null)} />}
           </Sheet>
+          </>}
 
         </div>
       </div>

@@ -16,7 +16,7 @@ function QuickAdd({ mode: initMode, onClose, onSave, onNewTxCat, dark }) {
   const [tcat, setTcat] = useStateQA(txCatsByKind(initMode === "income" ? "income" : "expense")[0].id);
   useTxCatsVersion();
   const [acct, setAcct] = useStateQA("BBVA");
-  const [budget, setBudget] = useStateQA(BUDGETS[0].id);
+  const [budget, setBudget] = useStateQA(null);
   const [desc, setDesc] = useStateQA("");
   const [date, setDate] = useStateQA(isoDay(0));
 
@@ -35,11 +35,11 @@ function QuickAdd({ mode: initMode, onClose, onSave, onNewTxCat, dark }) {
 
   const isInc = mode === "income";
   const tcats = txCatsByKind(isInc ? "income" : "expense");
-  function switchMode(m) { setMode(m); setTcat(txCatsByKind(m)[0].id); }
+  function switchMode(m) { setMode(m); setTcat(txCatsByKind(m)[0].id); setBudget(null); }
 
   const doSave = () => {
     const n = parseFloat(amount) || 0;
-    onSave && onSave({ mode, amount: n, tcat, acct, budget: isInc ? null : budget, desc, date });
+    onSave && onSave({ mode, amount: n, tcat, acct, budget, desc, date });
     onClose();
     notifySuccess({ title: isInc ? "Ingreso registrado" : "Gasto registrado", sub: `${fmt(n)} · ${txCat(tcat).name}`, tone: isInc ? "income" : "primary" });
   };
@@ -73,8 +73,8 @@ function QuickAdd({ mode: initMode, onClose, onSave, onNewTxCat, dark }) {
           onNew={onNewTxCat && ((done) => onNewTxCat(isInc ? "income" : "expense", (id) => { setTcat(id); done(id); }))} newLabel="Nueva categoría" />
         <PillPicker label="Cuenta" recentKey="acct" value={acct} onChange={setAcct}
           items={ACCOUNTS.map(a => ({ id: a.name, name: a.name, icon: a.icon, sub: `${a.type} · ${fmt(a.balance)}` }))} />
-        {!isInc && <PillPicker label="Presupuesto" recentKey="budget" value={budget} onChange={setBudget}
-          items={BUDGETS.map(b => ({ id: b.id, name: b.name, icon: catIcon(b.cat), sub: `Disponible ${fmt0(b.max - b.spent)} de ${fmt0(b.max)}` }))} />}
+        <PillPicker label="Presupuesto" recentKey="budget" value={budget} onChange={setBudget} none="Sin presupuesto"
+          items={BUDGETS.map(b => ({ id: b.id, name: b.name, icon: catIcon(b.cat), sub: `Disponible ${fmt0(b.max - b.spent)} de ${fmt0(b.max)}` }))} />
         <div className="field">
           <label>Fecha</label>
           <div className="daterow">

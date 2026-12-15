@@ -1,4 +1,4 @@
-/* picker.jsx — compact selector: shows the 2 most recent options + a search-icon ("Ver todas") pill that opens a searchable sheet.
+/* picker.jsx — compact selector: shows the 2 most recent options + a "Ver todas" pill that opens a searchable sheet.
    <PillPicker label items=[{id,name,icon,sub?}] value onChange recentKey onNew? none?="Sin presupuesto" /> */
 const { useState: useStatePP, useRef: useRefPP } = React;
 
@@ -46,8 +46,8 @@ function PillPicker({ label, items, value, onChange, recentKey, onNew, newLabel 
           <button key={id} className={"chip" + (val === id ? " on" : "")} onClick={() => pick(id)}>
             <Icon name={it.icon} size={15} sw={2.2} /> {it.name}
           </button>); })}
-        <button className="chip chip-new pp-more" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Ver todas" title="Ver todas">
-          <Icon name="search" size={15} sw={2.3} />{hidden > 0 && ` +${hidden}`}
+        <button className="chip chip-new pp-more" onClick={() => setOpen(true)} aria-haspopup="dialog">
+          <Icon name="search" size={15} sw={2.3} /> {hidden > 0 ? `+${hidden}` : "Ver todas"}
         </button>
       </div>
       {open && host && ReactDOM.createPortal(
