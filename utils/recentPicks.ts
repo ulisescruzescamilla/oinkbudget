@@ -44,3 +44,10 @@ export function pushRecentPick(key: string, id: number): void {
     Storage.setItemSync(STORAGE_KEY, JSON.stringify(all));
   } catch {}
 }
+
+/** Forgets every picker's recents, e.g. when another account signs in. */
+export function clearRecentPicks(): void {
+  try {
+    Storage.setItemSync(STORAGE_KEY, '{}');
+  } catch {}
+}
