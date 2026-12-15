@@ -1,0 +1,64 @@
+/* splash + login — built on the tokens in styles.css */
+.splash, .login-hero {
+  background: linear-gradient(rgba(25,5,60,.16), rgba(25,5,60,.16)), var(--hero-grad);
+  color: #fff;
+}
+.auth-status { color: #fff; }
+.auth-status .dots i { background: #fff; }
+
+.splash { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.splash::before, .splash::after {
+  content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,.2), transparent 70%);
+}
+.splash::before { width: 420px; height: 420px; top: -130px; right: -160px; }
+.splash::after  { width: 360px; height: 360px; bottom: -120px; left: -150px; }
+.splash-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.splash-logo {
+  width: 132px; height: 132px; border-radius: 40px; margin-bottom: 14px;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28);
+  box-shadow: 0 24px 50px -18px rgba(20,0,60,.55);
+  animation: splash-pop .7s cubic-bezier(.2,1.4,.4,1) both;
+}
+.splash h1 { font-size: 34px; font-weight: 800; letter-spacing: -.03em; animation: screenin .5s .25s both; }
+.splash p  { font-size: 15px; font-weight: 700; animation: screenin .5s .4s both; }
+.splash-load { width: 130px; height: 5px; margin: 0 auto 64px; border-radius: 999px; background: rgba(255,255,255,.28); overflow: hidden; }
+.splash-load > i { display: block; height: 100%; background: #fff; border-radius: 999px; animation: splash-load 2.1s cubic-bezier(.4,0,.2,1) both; }
+@keyframes splash-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes splash-load { from { width: 0; } to { width: 100%; } }
+
+.login { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.login::-webkit-scrollbar { display: none; }
+.login-hero { padding-bottom: 76px; border-radius: 0 0 38px 38px; }
+.login-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 28px var(--pad) 0; }
+.login-logo {
+  width: 72px; height: 72px; border-radius: 23px; margin-bottom: 12px;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28);
+}
+.login-brand h1 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; }
+.login-brand p  { font-size: 14px; font-weight: 700; }
+.login-card { position: relative; margin: -46px var(--pad) 28px; gap: 16px; }
+.login-card .input[aria-invalid="true"] { border-color: var(--expense); }
+.field-err { font-size: 12.5px; font-weight: 700; color: var(--text); }
+.field-err::before { content: "! "; color: var(--expense); font-weight: 800; }
+.pass-wrap { position: relative; }
+.pass-wrap .input { padding-right: 52px; }
+.pass-eye {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 40px; height: 40px; border: none; border-radius: 12px; cursor: pointer;
+  display: grid; place-items: center; background: transparent; color: var(--muted);
+}
+.form-err {
+  padding: 11px 14px; border-radius: 12px; text-align: center;
+  background: var(--expense-soft); color: var(--expense);
+  font-size: 13px; font-weight: 700;
+}
+.login .btn:disabled { cursor: wait; opacity: .85; }
+.spinner { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo, .splash h1, .splash p, .splash-load > i { animation: none; }
+}
