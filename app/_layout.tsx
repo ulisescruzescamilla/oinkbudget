@@ -22,6 +22,8 @@ import { initAutoSync } from '@/services/syncService';
 import { getNavTheme } from '@/navigation/theme';
 import { ConfirmHost } from '@/components/ui';
 import { SuccessHost } from '@/components/features';
+import { AuthProvider, useAuth } from '@/hooks/useAuth';
+import { SPLASH_DURATION_MS, SplashScreen as BrandSplash } from '@/screens/SplashScreen';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -61,12 +63,24 @@ export default function RootLayout() {
 
   if (!loaded || !db) return null;
 
-  return <RootLayoutNav db={db} />;
+  return (
+    <AuthProvider>
+      <RootLayoutNav db={db} />
+    </AuthProvider>
+  );
 }
 
 function RootLayoutNav({ db }: { db: SQLite.SQLiteDatabase }) {
   const { colorScheme } = useColorScheme();
   useDrizzleStudio(db);
+  const { status } = useAuth();
+  const signedIn = status === 'signedIn';
+  const [splashElapsed, setSplashElapsed] = useState(false);
+
+  useEffect(() => {
+    const id = setTimeout(() => setSplashElapsed(true), SPLASH_DURATION_MS);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     const stopNetworkStatus = initNetworkStatus();
@@ -85,10 +99,20 @@ function RootLayoutNav({ db }: { db: SQLite.SQLiteDatabase }) {
             barStyle={colorScheme === 'dark' ? 'light-content' : 'dark-content'}
           />
           <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="categories" />
+              <Stack.Screen name="plan-wizard" />
+              <Stack.Screen name="recurrent-budgets" />
+            </Stack.Protected>
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="login" />
+            </Stack.Protected>
           </Stack>
           <ConfirmHost />
           <SuccessHost />
+          {/* Covers the navigator until the splash has played and the session is known. */}
+          {!splashElapsed || status === 'loading' ? <BrandSplash /> : null}
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
