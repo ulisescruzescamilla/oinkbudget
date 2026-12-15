@@ -9,6 +9,7 @@ import Svg, { Ellipse, Path } from 'react-native-svg';
 
 /** Raw path data keyed by icon name (subpaths joined with `|`). */
 export const ICONS = {
+  logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   home: 'M3 11.5 12 4l9 7.5M5 10v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9',
   swap: 'M7 7h13l-3.5-3.5M17 17H4l3.5 3.5',
   bank: 'M3 9.5 12 4l9 5.5M4 9.5h16M5.5 9.5V18M9.5 9.5V18M14.5 9.5V18M18.5 9.5V18M3.5 18h17',

@@ -28,3 +28,4 @@ export { TypeTabs, type TypeTabsProps, type TypeTabValue } from './TypeTabs';
 export { SyncStatusIndicator } from './SyncStatusIndicator';
 export { TransferForm, type TransferFormProps } from './TransferForm';
 export { TransactionRow, balanceSignedAmount, type TransactionRowProps } from './TransactionRow';
+export { LoginForm, type LoginFormProps } from './LoginForm';

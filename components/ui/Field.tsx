@@ -9,6 +9,8 @@ import { useTheme } from '@/styles/useTheme';
 
 export interface InputProps extends TextInputProps {
   className?: string;
+  /** Forwarded to the native input, e.g. to focus it. */
+  ref?: React.Ref<React.ComponentRef<typeof TextInput>>;
 }
 
 /** Standalone styled text input. */
