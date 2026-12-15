@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router';
 import { Brandmark, Heading, IconButton, Muted } from '@/components/ui';
 import { SyncStatusIndicator } from '@/components/features';
 import { SideMenu, type SideMenuItem } from './SideMenu';
+import { useAuth } from '@/hooks/useAuth';
 
 export interface AppBarProps {
   /** Small label above the title. */
@@ -26,6 +27,7 @@ export function AppBar({ eyebrow, title, onBack }: AppBarProps) {
   const dark = colorScheme === 'dark';
   const [menu, setMenu] = useState(false);
   const router = useRouter();
+  const { logout } = useAuth();
 
   const menuItems: SideMenuItem[] = [
     {
@@ -43,6 +45,12 @@ export function AppBar({ eyebrow, title, onBack }: AppBarProps) {
       onPress: () => { setMenu(false); router.push('/categories'); },
     },
     { id: 'theme', icon: dark ? 'sun' : 'moon', label: 'Modo oscuro', toggle: dark, onPress: toggleColorScheme },
+    {
+      id: 'logout',
+      icon: 'logout',
+      label: 'Cerrar sesión',
+      onPress: () => { setMenu(false); void logout(); },
+    },
   ];
 
   return (

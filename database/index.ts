@@ -553,3 +553,13 @@ export const initDatabase = async () => {
     await setSchemaVersion(database, LATEST_SCHEMA_VERSION);
   }
 };
+
+/** Empties every cached table and the offline write queue. Used when a different account signs in. */
+export async function clearLocalData(): Promise<void> {
+  const database = await getDBConnection();
+  await withSerialTransaction(database, async () => {
+    for (const table of ['sync_queue', 'expenses', 'incomes', 'balances', 'accounts', 'budgets', 'categories']) {
+      await database.execAsync(`DELETE FROM ${table};`);
+    }
+  });
+}
