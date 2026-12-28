@@ -16,16 +16,20 @@ export interface DateFieldProps {
   onChange: (date: Date) => void;
   /** Ceiling for the picker; defaults to today (no future dates). */
   maximumDate?: Date;
+  /** Floor for the picker; none by default. */
+  minimumDate?: Date;
+  /** Show the Hoy/Ayer chips (default true). Off, only the date pill shows. */
+  presets?: boolean;
   className?: string;
 }
 
 /** "Fecha" field: Hoy/Ayer preset chips plus a pill that opens the native picker for any other date. */
-export function DateField({ label = 'Fecha', value, onChange, maximumDate, className }: DateFieldProps) {
+export function DateField({ label = 'Fecha', value, onChange, maximumDate, minimumDate, presets = true, className }: DateFieldProps) {
   const t = useTheme();
   const [showPicker, setShowPicker] = useState(false);
   const today = dayOffset(0);
   const yesterday = dayOffset(-1);
-  const isPreset = isSameDay(value, today) || isSameDay(value, yesterday);
+  const isPreset = presets && (isSameDay(value, today) || isSameDay(value, yesterday));
   const max = maximumDate ?? today;
 
   const pick = (d: Date) => {
@@ -46,8 +50,12 @@ export function DateField({ label = 'Fecha', value, onChange, maximumDate, class
     <View className={className}>
       <Text className="mb-[7px] text-[12.5px] font-strong text-muted">{label}</Text>
       <View className="flex-row flex-wrap items-center gap-2">
-        <Chip label="Hoy" active={isSameDay(value, today)} onPress={() => pick(today)} />
-        <Chip label="Ayer" active={isSameDay(value, yesterday)} onPress={() => pick(yesterday)} />
+        {presets ? (
+          <>
+            <Chip label="Hoy" active={isSameDay(value, today)} onPress={() => pick(today)} />
+            <Chip label="Ayer" active={isSameDay(value, yesterday)} onPress={() => pick(yesterday)} />
+          </>
+        ) : null}
         <Pressable
           onPress={() => setShowPicker(true)}
           className={cn(
@@ -68,7 +76,8 @@ export function DateField({ label = 'Fecha', value, onChange, maximumDate, class
             value={value}
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            maximumDate={max}
+            maximumDate={presets ? max : maximumDate}
+            minimumDate={minimumDate}
             onValueChange={handleValueChange}
             onDismiss={handleDismiss}
           />
