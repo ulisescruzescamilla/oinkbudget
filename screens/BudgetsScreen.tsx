@@ -10,10 +10,10 @@ import { AllocationBar, BudgetAccordionCard, EmptyState, NewBudgetForm, notifySu
 import { ScreenLayout } from '@/navigation/ScreenLayout';
 import { useBudgets } from '@/hooks/useBudgets';
 import { usePeriods } from '@/hooks/usePeriods';
+import { usePeriodCounts } from '@/hooks/usePeriodCounts';
 import { BudgetType } from '@/types/BudgetType';
 import { cashFormat } from '@/utils/formatting';
 import { periodStatus } from '@/utils/periods';
-import { budgetService } from '@/services/budgetService';
 
 /** Presupuestos tab. */
 export function BudgetsScreen() {
@@ -32,19 +32,13 @@ export function BudgetsScreen() {
   } = useBudgets(selected?.id ?? null);
 
   const [openId, setOpenId] = useState<number | null>(null);
-  const [counts, setCounts] = useState<Record<number, number>>({});
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<BudgetType | null>(null);
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
   useFocusEffect(useCallback(() => { refreshPeriods(); }, [refreshPeriods]));
 
-  /** Reloads the per-period budget counts shown in the period sheet. */
-  const refreshCounts = useCallback(() => {
-    budgetService.countByPeriod().then(setCounts).catch(() => {});
-  }, []);
-  // Also re-run when the loaded budgets change, so counts follow create/delete and period switches.
-  useFocusEffect(useCallback(() => { refreshCounts(); }, [refreshCounts, budgets]));
+  const counts = usePeriodCounts(budgets);
 
   const refreshAll = () => { refreshPeriods(); refresh(); };
 
@@ -99,7 +93,7 @@ export function BudgetsScreen() {
         </Button>
       }
     >
-      <PeriodSelector periods={periods} value={selected} onChange={select} counts={counts} />
+      <PeriodSelector periods={periods} value={selected} onChange={select} counts={counts} onManage={() => router.push('/periods')} />
 
       <Card>
         <CardHeader
