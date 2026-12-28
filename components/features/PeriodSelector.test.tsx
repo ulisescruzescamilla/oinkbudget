@@ -64,6 +64,6 @@ describe('PeriodSelector', () => {
 
     expect(screen.getByText('Sin periodos')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Sin periodos'));
-    expect(screen.queryByText('Cada presupuesto pertenece a un periodo.')).toBeNull();
+    expect(screen.queryByText(/Cada presupuesto pertenece a un periodo/)).toBeNull();
   });
 });
