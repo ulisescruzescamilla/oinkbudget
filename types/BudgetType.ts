@@ -14,6 +14,8 @@ export interface BudgetType {
   end_date?: Date;
   is_recurrent: boolean; // whether the budget renews automatically each period
   period: BudgetPeriodType; // renewal cadence, only meaningful when is_recurrent is true
+  /** Period the budget belongs to; null when it isn't linked to any. */
+  period_id?: number | null;
   category_id?: number | null;
   category?: CategoryType; // embedded from API GET response
 }

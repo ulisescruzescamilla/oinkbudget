@@ -2,8 +2,11 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { OinkMark } from '@/components/ui';
 
+/** Minimum time the splash stays on screen, in ms (`Splash` in `design/src/auth.jsx`). */
+export const SPLASH_DURATION_MS = 2200;
+
 /** Splash screen shown at app startup. */
-export default function SplashScreen() {
+export function SplashScreen() {
   return (
     <View style={styles.container}>
       <OinkMark size={84} style={styles.logo} />
@@ -40,3 +43,5 @@ const styles = StyleSheet.create({
     fontWeight: 700,
   },
 });
+
+export default SplashScreen;
