@@ -184,6 +184,18 @@ export const formatDateRange = (start: Date, end: Date): string => {
   return `${from} – ${end.getDate()} ${MONTH_ABBR_ES[end.getMonth()]} ${end.getFullYear()}`;
 };
 
+/**
+ * Formats a budgeting period like "1 jun – 30 jun 2026". Both ends carry their
+ * month; the start carries its year only when it differs from the end's.
+ *
+ * @param start - First day of the period
+ * @param end - Last day of the period
+ */
+export const formatPeriod = (start: Date, end: Date): string => {
+  const startYear = start.getFullYear() === end.getFullYear() ? '' : ` ${start.getFullYear()}`;
+  return `${start.getDate()} ${MONTH_ABBR_ES[start.getMonth()]}${startYear} – ${end.getDate()} ${MONTH_ABBR_ES[end.getMonth()]} ${end.getFullYear()}`;
+};
+
 export const cashFormat = (amount: number | undefined): string => {
   if (!amount) {
     return '$ 0'

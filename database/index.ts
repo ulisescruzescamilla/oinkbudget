@@ -77,6 +77,7 @@ const TABLE_DDL: Record<string, string> = {
       is_recurrent INTEGER NOT NULL DEFAULT 0,
       period TEXT NOT NULL DEFAULT 'monthly',
       category_id INTEGER,
+      period_id INTEGER,
       sync_status TEXT NOT NULL DEFAULT 'synced',
       deleted INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -170,7 +171,7 @@ const SYNC_QUEUE_DDL = `
   CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, created_at);
 `;
 
-const LATEST_SCHEMA_VERSION = 6;
+const LATEST_SCHEMA_VERSION = 7;
 
 async function tableExists(database: SQLite.SQLiteDatabase, name: string): Promise<boolean> {
   const row = await database.getFirstAsync<{ name: string }>(
@@ -502,6 +503,13 @@ async function migrateMovementCategoriesV6(database: SQLite.SQLiteDatabase): Pro
   }
 }
 
+/** Adds the `period_id` column to the budget mirror. Existing rows stay unlinked until the next refresh from the API. */
+async function migrateBudgetPeriodV7(database: SQLite.SQLiteDatabase): Promise<void> {
+  if (!(await hasColumn(database, 'budgets', 'period_id'))) {
+    await database.execAsync('ALTER TABLE budgets ADD COLUMN period_id INTEGER;');
+  }
+}
+
 export const initDatabase = async () => {
   const database = await getDBConnection();
   await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -547,6 +555,13 @@ export const initDatabase = async () => {
       await migrateMovementCategoriesV6(database);
     } catch (error) {
       console.error('[database] migrateMovementCategoriesV6 failed', error);
+    }
+  }
+  if (version < 7) {
+    try {
+      await migrateBudgetPeriodV7(database);
+    } catch (error) {
+      console.error('[database] migrateBudgetPeriodV7 failed', error);
     }
   }
   if (version < LATEST_SCHEMA_VERSION) {

@@ -9,14 +9,16 @@ export interface SwitchProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
   disabled?: boolean;
+  accessibilityLabel?: string;
   className?: string;
 }
 
 /** Pill toggle switch. */
-export function Switch({ value, onValueChange, disabled, className }: SwitchProps) {
+export function Switch({ value, onValueChange, disabled, accessibilityLabel, className }: SwitchProps) {
   return (
     <Pressable
       accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       onPress={() => onValueChange(!value)}

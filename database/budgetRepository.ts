@@ -16,6 +16,7 @@ interface BudgetRow {
   is_recurrent: number;
   period: BudgetPeriodType;
   category_id: number | null;
+  period_id: number | null;
 }
 
 const toBudgetType = (row: BudgetRow): BudgetType => ({
@@ -30,12 +31,22 @@ const toBudgetType = (row: BudgetRow): BudgetType => ({
   is_recurrent: !!row.is_recurrent,
   period: row.period,
   category_id: row.category_id,
+  period_id: row.period_id,
 });
 
 export async function getAll(): Promise<BudgetType[]> {
   const db = await getDBConnection();
   const rows = await db.getAllAsync<BudgetRow>('SELECT * FROM budgets WHERE deleted = 0 ORDER BY name DESC;');
   return rows.map(toBudgetType);
+}
+
+/** Number of (non-deleted) budgets stored locally per period id; unlinked budgets are skipped. */
+export async function countByPeriod(): Promise<Record<number, number>> {
+  const db = await getDBConnection();
+  const rows = await db.getAllAsync<{ period_id: number; total: number }>(
+    'SELECT period_id, COUNT(*) AS total FROM budgets WHERE deleted = 0 AND period_id IS NOT NULL GROUP BY period_id;'
+  );
+  return Object.fromEntries(rows.map((r) => [r.period_id, r.total]));
 }
 
 export async function findByClientId(clientId: string): Promise<BudgetType | null> {
@@ -68,20 +79,21 @@ export async function upsertFromServer(budget: BudgetType): Promise<void> {
     formatApiDate(budget.start_date) ?? null,
     formatApiDate(budget.end_date) ?? null,
     budget.is_recurrent ? 1 : 0,
-    budget.period,
+    budget.period ?? 'monthly',
     budget.category_id ?? null,
+    budget.period_id ?? null,
   ];
   if (existing) {
     await db.runAsync(
       `UPDATE budgets SET name = ?, max_limit = ?, expense_amount = ?, percentage_value = ?, start_date = ?, end_date = ?,
-       is_recurrent = ?, period = ?, category_id = ?, sync_status = 'synced', deleted = 0, updated_at = CURRENT_TIMESTAMP
+       is_recurrent = ?, period = ?, category_id = ?, period_id = ?, sync_status = 'synced', deleted = 0, updated_at = CURRENT_TIMESTAMP
        WHERE client_id = ?;`,
       [...params, existing.client_id!]
     );
   } else {
     await db.runAsync(
-      `INSERT INTO budgets (client_id, id, name, max_limit, expense_amount, percentage_value, start_date, end_date, is_recurrent, period, category_id, sync_status)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,'synced');`,
+      `INSERT INTO budgets (client_id, id, name, max_limit, expense_amount, percentage_value, start_date, end_date, is_recurrent, period, category_id, period_id, sync_status)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'synced');`,
       [generateClientId(), budget.id, ...params]
     );
   }
@@ -97,8 +109,8 @@ export async function createLocal(payload: BudgetPayload): Promise<BudgetType> {
   const db = await getDBConnection();
   const clientId = generateClientId();
   await db.runAsync(
-    `INSERT INTO budgets (client_id, id, name, max_limit, expense_amount, percentage_value, start_date, end_date, is_recurrent, period, category_id, sync_status)
-     VALUES (?, NULL, ?, ?, 0, ?, ?, ?, ?, ?, ?, 'pending');`,
+    `INSERT INTO budgets (client_id, id, name, max_limit, expense_amount, percentage_value, start_date, end_date, is_recurrent, period, category_id, period_id, sync_status)
+     VALUES (?, NULL, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 'pending');`,
     [
       clientId,
       payload.name,
@@ -107,8 +119,9 @@ export async function createLocal(payload: BudgetPayload): Promise<BudgetType> {
       formatApiDate(payload.start_date) ?? null,
       formatApiDate(payload.end_date) ?? null,
       payload.is_recurrent ? 1 : 0,
-      payload.period,
+      payload.period ?? 'monthly',
       payload.category_id ?? null,
+      payload.period_id ?? null,
     ]
   );
   return {
@@ -121,8 +134,9 @@ export async function createLocal(payload: BudgetPayload): Promise<BudgetType> {
     start_date: payload.start_date,
     end_date: payload.end_date,
     is_recurrent: payload.is_recurrent,
-    period: payload.period,
+    period: payload.period ?? 'monthly',
     category_id: payload.category_id,
+    period_id: payload.period_id,
   };
 }
 
@@ -132,7 +146,7 @@ export async function updateLocal(clientId: string, payload: Partial<BudgetPaylo
   if (!current) throw new Error(`Local budget not found: ${clientId}`);
   const next: BudgetType = { ...current, ...payload };
   await db.runAsync(
-    `UPDATE budgets SET name = ?, max_limit = ?, percentage_value = ?, start_date = ?, end_date = ?, is_recurrent = ?, period = ?, category_id = ?,
+    `UPDATE budgets SET name = ?, max_limit = ?, percentage_value = ?, start_date = ?, end_date = ?, is_recurrent = ?, period = ?, category_id = ?, period_id = ?,
      sync_status = CASE WHEN sync_status = 'synced' THEN 'pending' ELSE sync_status END, updated_at = CURRENT_TIMESTAMP
      WHERE client_id = ?;`,
     [
@@ -142,8 +156,9 @@ export async function updateLocal(clientId: string, payload: Partial<BudgetPaylo
       formatApiDate(next.start_date) ?? null,
       formatApiDate(next.end_date) ?? null,
       next.is_recurrent ? 1 : 0,
-      next.period,
+      next.period ?? 'monthly',
       next.category_id ?? null,
+      next.period_id ?? null,
       clientId,
     ]
   );
