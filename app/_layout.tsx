@@ -104,6 +104,7 @@ function RootLayoutNav({ db }: { db: SQLite.SQLiteDatabase }) {
               <Stack.Screen name="categories" />
               <Stack.Screen name="plan-wizard" />
               <Stack.Screen name="recurrent-budgets" />
+              <Stack.Screen name="periods" />
             </Stack.Protected>
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="login" />
