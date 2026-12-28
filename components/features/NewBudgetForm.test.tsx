@@ -179,4 +179,22 @@ describe('NewBudgetForm', () => {
     await fireEvent.press(screen.getByText('%'));
     expect(screen.getByText(/de 35%/)).toBeTruthy();
   });
+
+  it('adds a new budget to the target period, with its dates', async () => {
+    const onSubmit = jest.fn().mockResolvedValue({ id: 1 });
+    const targetPeriod = { id: 7, start_date: new Date(2026, 6, 1), end_date: new Date(2026, 6, 31), is_active: false };
+    await render(
+      <NewBudgetForm onSubmit={onSubmit} onDone={jest.fn()} fieldErrors={null} targetPeriod={targetPeriod} />
+    );
+
+    expect(screen.getByText(/Se agregará al periodo/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByPlaceholderText('$0.00'), '500');
+    await fireEvent.press(screen.getByText('Crear presupuesto'));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ period_id: 7, start_date: targetPeriod.start_date, end_date: targetPeriod.end_date })
+      )
+    );
+  });
 });
