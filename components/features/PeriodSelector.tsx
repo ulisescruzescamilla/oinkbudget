@@ -120,7 +120,7 @@ export function PeriodSelector({ periods, value, onChange, counts = {}, onManage
             list
           )}
           <Text className="text-[12px] font-strong leading-[17px] text-muted">
-            Cada presupuesto pertenece a un periodo.
+            Cada presupuesto pertenece a un periodo. Cambiarlo actualiza Inicio, Movimientos y Presupuestos.
           </Text>
           {active && value?.id !== active.id ? (
             <Button variant="text" block onPress={() => pick(active.id)}>
