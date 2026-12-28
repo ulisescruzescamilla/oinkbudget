@@ -32,6 +32,11 @@
 .login::-webkit-scrollbar { display: none; }
 .login-hero { padding-bottom: 76px; border-radius: 0 0 38px 38px; }
 .login-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 28px var(--pad) 0; }
+.login-logo {
+  width: 72px; height: 72px; border-radius: 23px; margin-bottom: 12px;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28);
+}
 .login-brand h1 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; }
 .login-brand p  { font-size: 14px; font-weight: 700; }
 .login-card { position: relative; margin: -46px var(--pad) 28px; gap: 16px; }
@@ -45,10 +50,9 @@
   width: 40px; height: 40px; border: none; border-radius: 12px; cursor: pointer;
   display: grid; place-items: center; background: transparent; color: var(--muted);
 }
-.form-err {
-  padding: 11px 14px; border-radius: 12px; text-align: center;
-  background: var(--expense-soft); color: var(--expense);
-  font-size: 13px; font-weight: 700;
+.login-link {
+  align-self: flex-end; border: none; background: none; cursor: pointer; padding: 2px;
+  font-family: inherit; font-size: 13px; font-weight: 700; color: var(--primary);
 }
 .login .btn:disabled { cursor: wait; opacity: .85; }
 .spinner { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }

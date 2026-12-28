@@ -1,3 +1,1 @@
-<xml>
-  <mipmap anydpi-v26="true" />
-</xml>
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'a5fa02c0-b15c-43de-8eb4-78b9cd1d5905') s.fileData = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <background android:drawable=\"@color/ic_launcher_background\"/>\n    <foreground android:drawable=\"@mipmap/ic_launcher_foreground\"/>\n    <monochrome android:drawable=\"@mipmap/ic_launcher_foreground\"/>\n</adaptive-icon>\n"; })(document.currentScript);

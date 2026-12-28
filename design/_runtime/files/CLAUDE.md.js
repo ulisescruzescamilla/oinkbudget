@@ -1,3 +1,1 @@
-module.exports = {
-  content: `This is the CLAUDE.md runtime file for the design prototype.`
-};
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'a5fa02c0-b15c-43de-8eb4-78b9cd1d5905') s.fileData = "# OinkBudget — project rules\n\n- Never place two or more buttons side by side in the same row. Stack actions vertically (primary first, secondary/destructive below as a quieter text button). Only exception: the Gasto / Ingreso quick-capture buttons on Home.\n- Destructive actions (delete) always go through the shared `askConfirm()` modal (src/ui.jsx).\n"; })(document.currentScript);

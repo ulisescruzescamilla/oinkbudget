@@ -1,3 +1,1 @@
-<xml>
-  <color name="ic_launcher_background">#19053c</color>
-</xml>
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'a5fa02c0-b15c-43de-8eb4-78b9cd1d5905') s.fileData = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <color name=\"ic_launcher_background\">#7b4be0</color>\n</resources>\n"; })(document.currentScript);

@@ -1,5 +1,4 @@
-/* auth.jsx — splash + login. Mock auth: any valid email and a 6+ character password.
-   The password "incorrecta" shows the rejected state; an email at "offline.test" the connection error. */
+/* auth.jsx — splash + login. Mock auth: any valid email and a 6+ character password. */
 
 function AuthStatusBar() {
   return (
@@ -33,7 +32,6 @@ function Login({ onLogin }) {
   const [pass, setPass] = React.useState("");
   const [show, setShow] = React.useState(false);
   const [errors, setErrors] = React.useState({});
-  const [formError, setFormError] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const timer = React.useRef(null);
   React.useEffect(() => () => clearTimeout(timer.current), []);
@@ -47,16 +45,15 @@ function Login({ onLogin }) {
     if (!emailOk) next.email = "Escribe un correo válido";
     if (pass.length < 6) next.pass = "Mínimo 6 caracteres";
     setErrors(next);
-    setFormError(null);
     if (next.email || next.pass) return;
     setBusy(true);
-    timer.current = setTimeout(() => {
-      const failure = email.trim().endsWith("@offline.test") ? "No se pudo conectar con el servidor"
-        : pass === "incorrecta" ? "Correo o contraseña incorrectos" : null;
-      if (!failure) { onLogin(); return; }
-      setBusy(false);
-      setFormError(failure);
-    }, 700);
+    timer.current = setTimeout(onLogin, 700);
+  };
+
+  const forgot = () => {
+    if (!emailOk) { setErrors({ email: "Escribe tu correo para enviarte el enlace" }); return; }
+    setErrors({});
+    notifySuccess({ title: "Revisa tu correo", sub: email.trim() });
   };
 
   return (
@@ -75,7 +72,7 @@ function Login({ onLogin }) {
           <label htmlFor="login-email">Correo</label>
           <input id="login-email" className="input" type="email" autoComplete="email" placeholder="tu@correo.com"
             value={email} aria-invalid={!!errors.email} aria-describedby={errors.email ? "login-email-err" : undefined}
-            onChange={(e) => { setEmail(e.target.value); setFormError(null); }} />
+            onChange={(e) => setEmail(e.target.value)} />
           {errors.email && <span id="login-email-err" className="field-err" role="alert">{errors.email}</span>}
         </div>
         <div className="field">
@@ -83,7 +80,7 @@ function Login({ onLogin }) {
           <div className="pass-wrap">
             <input id="login-pass" className="input" type={show ? "text" : "password"} autoComplete="current-password" placeholder="••••••••"
               value={pass} aria-invalid={!!errors.pass} aria-describedby={errors.pass ? "login-pass-err" : undefined}
-              onChange={(e) => { setPass(e.target.value); setFormError(null); }} />
+              onChange={(e) => setPass(e.target.value)} />
             <button type="button" className="pass-eye" onClick={() => setShow(v => !v)}
               aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}>
               <Icon name={show ? "eyeoff" : "eye"} size={19} />
@@ -91,7 +88,7 @@ function Login({ onLogin }) {
           </div>
           {errors.pass && <span id="login-pass-err" className="field-err" role="alert">{errors.pass}</span>}
         </div>
-        {formError && <div className="form-err" role="alert">{formError}</div>}
+        <button type="button" className="login-link" onClick={forgot}>¿Olvidaste tu contraseña?</button>
         <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy} aria-busy={busy}>
           {busy ? <><span className="spinner" aria-hidden="true" /> Entrando…</> : "Iniciar sesión"}
         </button>

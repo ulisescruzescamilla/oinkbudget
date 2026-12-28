@@ -1,14 +1,16 @@
 /* dashboard.jsx — Inicio */
-function Dashboard({ onAdd, onNav, dark }) {
+function Dashboard({ onAdd, onNav, dark, period, onPeriod }) {
+  const list = periodBudgets(period);
   const pct = Math.round((todaySpent / dailyLimit) * 100);
-  const budgetsAvail = BUDGETS.map(b => ({ ...b, avail: b.max - b.spent }));
+  const budgetsAvail = list.map(b => ({ ...b, avail: b.max - b.spent }));
   const totalAvail = budgetsAvail.reduce((s, b) => s + b.avail, 0);
-  const totalMax = BUDGETS.reduce((s, b) => s + b.max, 0);
-  const recent = TX.slice(0, 4);
+    const recent = TX.filter(t => t.date >= period.start_date && t.date <= period.end_date).slice(0, 4);
   const top = [...budgetsAvail].sort((a, b) => (b.spent/b.max) - (a.spent/a.max)).slice(0, 3);
 
   return (
     <div className="screen-pad screen-anim">
+
+      <PeriodSelector period={period} onOpen={onPeriod} />
 
       {/* Gastos de hoy */}
       <div className="card">
@@ -58,6 +60,7 @@ function Dashboard({ onAdd, onNav, dark }) {
           <h3>Disponible por presupuesto</h3>
           <span className="lnk" onClick={() => onNav("budgets")}>Ver todos <Icon name="chev" size={15} sw={2.4} /></span>
         </div>
+        {top.length === 0 && <div className="fs13 t-muted fw7" style={{ padding: "6px 2px" }}>Aún no hay presupuestos en este periodo.</div>}
         <div className="stack" style={{ gap: 15 }}>
           {top.map(b => {
             const over = b.avail <= 0;
@@ -92,6 +95,7 @@ function Dashboard({ onAdd, onNav, dark }) {
           <span className="lnk" onClick={() => onNav("tx")}>Ver todo <Icon name="chev" size={15} sw={2.4} /></span>
         </div>
         <div>
+          {recent.length === 0 && <div className="fs13 t-muted fw7" style={{ padding: "10px var(--pad) 16px" }}>Sin movimientos en este periodo.</div>}
           {recent.map(t => (
             <div className="row" key={t.id} onClick={() => onNav("tx")}>
               <IconTile icon={txCat(t.tcat).icon} hue={txCat(t.tcat).hue} dark={dark} />

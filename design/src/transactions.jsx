@@ -1,8 +1,8 @@
 /* transactions.jsx — Movimientos */
 const { useState: useStateTX } = React;
 
-function Transactions({ dark }) {
-  const [range, setRange] = useStateTX("week");
+function Transactions({ dark, period, onPeriod }) {
+  const [range, setRange] = useStateTX("all");
   const [type, setType] = useStateTX("all");      // all | in | out
   const [acct, setAcct] = useStateTX("all");
   const [q, setQ] = useStateTX("");
@@ -12,10 +12,10 @@ function Transactions({ dark }) {
   const inRange = (d) => {
     if (range === "today") return d === "2026-06-04";
     if (range === "week") return d >= "2026-05-29";
-    if (range === "month") return d >= "2026-06-01";
     return true;
   };
   const filtered = TX.filter(t =>
+    t.date >= period.start_date && t.date <= period.end_date &&
     inRange(t.date) &&
     (type === "all" || (type === "in" ? t.amt > 0 : t.amt < 0)) &&
     (acct === "all" || t.acct === acct) &&
@@ -34,6 +34,8 @@ function Transactions({ dark }) {
 
   return (
     <div className="screen-pad screen-anim">
+
+      <PeriodSelector period={period} onOpen={onPeriod} />
 
       {/* summary */}
       <div className="card hero">
@@ -79,7 +81,7 @@ function Transactions({ dark }) {
 
       {/* range chips */}
       <div className="chips">
-        {[["today","Hoy"],["week","Semana"],["month","Mes"],["all","Todo"]].map(([k, l]) => (
+        {[["all","Todo el periodo"],["today","Hoy"],["week","7 días"]].map(([k, l]) => (
           <button key={k} className={"chip" + (range === k ? " on" : "")} onClick={() => setRange(k)}>{l}</button>
         ))}
       </div>
@@ -88,7 +90,7 @@ function Transactions({ dark }) {
       {dates.length === 0 ? (
         <div className="card"><div className="empty">
           <div className="em-ic"><Icon name="search" size={28} /></div>
-          <p>Sin movimientos para estos filtros. Prueba con otro periodo.</p>
+          <p>Sin movimientos en este periodo con estos filtros. Prueba con otro periodo.</p>
         </div></div>
       ) : dates.map(d => {
         const items = groups[d];
