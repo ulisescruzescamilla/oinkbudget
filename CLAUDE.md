@@ -43,8 +43,8 @@ utils/errorHandler.ts  ← Normalizes any thrown value into AppError
 
 **Core rules:**
 - `api/` handles HTTP config only — no business logic.
-- `services/` map 1:1 to backend resources: `authService`, `accountService`, `budgetService`, `expenseService`, `categoryService`, `recurrentBudgetService` (`/recurrent-budgets`).
-- `hooks/` expose state + mutation functions to UI: `useAuth`, `useAccounts`, `useBudgets`, `useExpenses`, `useCategories`, `useRecurrentBudgets`.
+- `services/` map 1:1 to backend resources: `authService`, `accountService`, `budgetService`, `expenseService`, `categoryService`, `recurrentBudgetService` (`/recurrent-budgets`), `periodService` (`/periods`, read-only, no local cache).
+- `hooks/` expose state + mutation functions to UI: `useAuth`, `useAccounts`, `useBudgets`, `useExpenses`, `useCategories`, `useRecurrentBudgets`, `usePeriods`.
 - Category mutations (`POST/PUT/DELETE /categories`) require connectivity — there is no offline queue for them; the local `categories` table is a read-through cache updated after each successful call. Each category has a `type` (`expense | income`, fixed after creation) that is sent on create/update; `CategoriesScreen` splits the list with Gastos/Ingresos tabs (`design/src/txcats.jsx`). Expenses and incomes carry an optional `category_id` matching their type; a budget is required on expenses and doesn't apply to incomes. Recurrent budgets (`/recurrent-budgets`) have no local cache at all: every call, reads included, requires connectivity.
 - Screens call hooks only — never `fetch`/`axios` directly.
 - Auth token is stored in the native keychain via `expo-secure-store` and attached automatically by the request interceptor (every call except `/login`).
@@ -89,7 +89,7 @@ The `design/` folder (HTML/JSX prototype: `design/OinkBudget.html`, `design/Oink
 
 Component organization (all at the repo root — there is no `src/`):
 - `components/ui/` — dumb primitives: `Icon`/`OinkMark`, `Brandmark`, `Button`, `Card`/`CardHeader`, `IconButton`, `IconTile`, `Pill`, `ProgressBar`, `Ring`, `TrendBars`, `HeroBackground`, `Chip`, `Segmented`, `Sheet`, `Field`/`Input`, `Text`/`Heading`, `Keypad`, `StackedBar`, `Slider`, `StepProgress`, `OptionCard`, `HappyOink`, `ConfirmDialog` (`askConfirm()` + `ConfirmHost`, mounted once in `app/_layout.tsx`; every delete goes through it, never `Alert.alert`). Barrel: `components/ui/index.ts`.
-- `components/features/` — business components: `TransactionRow`, `AccountCard`, `BudgetAccordionCard`, `BudgetRow` (budget share row with optional slider, shared by the wizard split step and `NewBudgetForm`), `AllocationBar`, `QuickAddForm`, `NewBudgetForm`, `NewAccountForm`, `PillPicker` (2 most recent options + searchable sheet; recents in `utils/recentPicks.ts`, used by `QuickAddForm`), `CategoryForm` (expense/income type picker when given a `kind`; also used for recurrent budgets via its `copy` prop), `TypeTabs` (Gasto/Ingreso pill tabs shared by `QuickAddForm` and `CategoriesScreen`), `ManageTxSheet`, `EmptyState`, `SuccessState`, `SuccessHost` (`notifySuccess()`), `LoginForm`, and the plan wizard steps `PlanPeriodStep`, `PlanAccountsStep`, `PlanIncomeStep`, `PlanSplitStep`, `PlanCongrats`.
+- `components/features/` — business components: `TransactionRow`, `AccountCard`, `BudgetAccordionCard`, `BudgetRow` (budget share row with optional slider, shared by the wizard split step and `NewBudgetForm`), `AllocationBar`, `QuickAddForm`, `NewBudgetForm`, `NewAccountForm`, `PeriodSelector` (budgets period filter), `PillPicker` (2 most recent options + searchable sheet; recents in `utils/recentPicks.ts`, used by `QuickAddForm`), `CategoryForm` (expense/income type picker when given a `kind`; also used for recurrent budgets via its `copy` prop), `TypeTabs` (Gasto/Ingreso pill tabs shared by `QuickAddForm` and `CategoriesScreen`), `ManageTxSheet`, `EmptyState`, `SuccessState`, `SuccessHost` (`notifySuccess()`), `LoginForm`, and the plan wizard steps `PlanPeriodStep`, `PlanAccountsStep`, `PlanIncomeStep`, `PlanSplitStep`, `PlanCongrats`.
 - `screens/` — one component per route (`DashboardScreen`, `HistoryScreen`, `AccountsScreen`, `BudgetsScreen`, `QuickAddScreen`, `PlanWizardScreen`, `CategoriesScreen`, `RecurrentBudgetsScreen`, `LoginScreen`, plus `SplashScreen`); the `app/(tabs)/*.tsx` route files are thin wrappers that render them.
 - `navigation/` — `AppBar` (settings button opens `SideMenu`, the right-side settings drawer with the dark-mode toggle), `SideMenu`, `CustomTabBar` (bottom nav + center FAB), `ScreenLayout`, `QuickAddProvider` (`open(mode)`/`close()` navigation for the quick-add screen), and React Navigation `theme`.
 
@@ -104,6 +104,7 @@ All shared entity interfaces live in `types/` and are the single source of truth
 - `types/IncomeType.ts` — `IncomeType`
 - `types/BalanceType.ts` — `BalanceType`
 - `types/RecurrentBudgetType.ts` — `RecurrentBudgetType`
+- `types/PeriodType.ts` — `PeriodType` (budgets link to one through `period_id`)
 - `types/PlanType.ts` — `PlanPeriodType`, `PlanSplitMode`, `PlanRowType` (plan wizard draft; not an API resource)
 
 **Rule:** never define duplicate entity interfaces in `services/`, `hooks/`, or components. Services map API responses to these types; hooks work with them directly. If a new entity is needed, add it to `types/` first.
