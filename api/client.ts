@@ -1,6 +1,7 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import type { AuthTokenType } from '@/types/AuthType';
 import { getToken, saveToken, clearToken } from '@/utils/tokenStorage';
+import { normalizeError } from '@/utils/errorHandler';
 import { emitSessionExpired } from '@/utils/session';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://app.home.lab:8081/api';
@@ -89,7 +90,11 @@ apiClient.interceptors.response.use(
     }
 
     try {
-      const newToken = await refreshToken(token);
+      // Another request may have renewed the token since this one was sent: replay with it.
+      if (config.headers.Authorization === `Bearer ${token}`) await refreshToken(token);
+      const newToken = await getToken();
+      // Logged out while the refresh was in flight.
+      if (!newToken) return Promise.reject(normalizeError(error));
       config.headers.Authorization = `Bearer ${newToken}`;
       config._retried = true;
       return apiClient(config);
@@ -99,4 +104,4 @@ apiClient.interceptors.response.use(
   }
 );
 
-export { LOGIN_PATH };
+export default apiClient;

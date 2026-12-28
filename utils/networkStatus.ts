@@ -81,3 +81,8 @@ export function recordApiOutcome(success: boolean) {
   apiHealthy = success;
   notify();
 }
+
+/** Fresh device connectivity check (asynchronous), for decisions needed before NetInfo has reported. */
+export async function checkOnline(): Promise<boolean> {
+  return deriveOnline(await NetInfo.fetch());
+}
