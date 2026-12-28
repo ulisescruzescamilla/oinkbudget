@@ -7,7 +7,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Card, CardHeader, Icon, IconTile, Pill, ProgressBar, Ring, Text, TrendBars, type IconName } from '@/components/ui';
-import { EmptyState, TransactionRow, balanceSignedAmount } from '@/components/features';
+import { EmptyState, PeriodSelector, TransactionRow } from '@/components/features';
 import { ScreenLayout } from '@/navigation/ScreenLayout';
 import { useQuickAdd } from '@/navigation/QuickAddProvider';
 import { BalanceType } from '@/types/BalanceType';
@@ -16,6 +16,9 @@ import { useTheme } from '@/styles/useTheme';
 import { useDashboard } from '@/hooks/useDashboard';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useBalance } from '@/hooks/useBalance';
+import { usePeriods } from '@/hooks/usePeriods';
+import { usePeriodCounts } from '@/hooks/usePeriodCounts';
+import { isInPeriod } from '@/utils/periods';
 
 /** Inicio tab. */
 export function DashboardScreen() {
@@ -29,12 +32,16 @@ export function DashboardScreen() {
   // Balance section
   const { balances, loading: balanceLoading, refresh: refreshBalance } = useBalance();
   // Budget section data
+  const { periods, selected, select, refresh: refreshPeriods } = usePeriods();
   const { budgets, loading: loadingBudgets, refresh: refreshBudgets } =
-    useBudgets();
+    useBudgets(selected?.id ?? null);
+  const counts = usePeriodCounts(budgets);
+  // Latest 4 movements of the selected period (all of them while no period is loaded).
+  const latest = (balances ?? []).filter((b) => !selected || isInPeriod(b.created_at, selected)).slice(0, 4);
 
   const load = useCallback(async () => {
-    await Promise.all([refresh(), refreshBalance(), refreshBudgets()]);
-  }, [refresh, refreshBalance, refreshBudgets]);
+    await Promise.all([refresh(), refreshBalance(), refreshBudgets(), refreshPeriods()]);
+  }, [refresh, refreshBalance, refreshBudgets, refreshPeriods]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -46,6 +53,8 @@ export function DashboardScreen() {
 
   return (
     <ScreenLayout eyebrow="Tu resumen" title="Inicio" refreshing={loadingDashboard} onRefresh={load}>
+      <PeriodSelector periods={periods} value={selected} onChange={select} counts={counts} onManage={() => router.push('/periods')} />
+
       {/* Gastos de hoy */}
       <Card>
         <CardHeader title="Gastos de hoy" right={<Pill tone="primary">Hoy</Pill>} />
@@ -96,7 +105,7 @@ export function DashboardScreen() {
       <Card>
         <CardHeader title="Disponible por presupuesto" linkLabel="Ver todos" onLinkPress={() => router.push('/budgets')} />
         {top.length === 0 ? (
-          <Text className="py-2 text-sm font-semi text-muted">Aún no tienes presupuestos.</Text>
+          <Text className="py-2 text-sm font-semi text-muted">Aún no hay presupuestos en este periodo.</Text>
         ) : (
           <View className="gap-4">
             {top.map(({ b, avail }) => {
@@ -137,10 +146,10 @@ export function DashboardScreen() {
         <View className="px-[18px] pb-1.5 pt-[18px]">
           <CardHeader title="Últimos movimientos" linkLabel="Ver todo" onLinkPress={() => router.push('/history')} className="mb-0" />
         </View>
-        {balances?.length === 0 ? (
-          <EmptyState icon="swap" message="Aún no hay movimientos. Agrega tu primer gasto o ingreso." />
+        {latest.length === 0 ? (
+          <EmptyState icon="swap" message="Sin movimientos en este periodo." />
         ) : (
-          balances?.map((tx: BalanceType, i) => (
+          latest.map((tx: BalanceType, i) => (
             <TransactionRow
               key={`${i}-${tx.id ?? ''}`}
               item={tx}
