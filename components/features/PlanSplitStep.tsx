@@ -24,6 +24,10 @@ export interface PlanSplitStepProps {
   onSuggest: () => void;
   /** Sets every row to zero. */
   onClear: () => void;
+  /** Whether the recurrent budgets are being loaded. */
+  loadingRecurrentBudgets?: boolean;
+  /** Why the recurrent budgets could not be loaded. */
+  recurrentBudgetsError?: string;
   /** Reloads the recurrent budgets when none could be loaded. */
   onRetryRecurrentBudgets?: () => void;
 }
@@ -48,6 +52,8 @@ export function PlanSplitStep({
   onAddRow,
   onSuggest,
   onClear,
+  loadingRecurrentBudgets,
+  recurrentBudgetsError,
   onRetryRecurrentBudgets,
 }: PlanSplitStepProps) {
   const t = useTheme();
@@ -139,16 +145,22 @@ export function PlanSplitStep({
 
       {/* Recurrent budgets not in the split yet; tapping one adds it. */}
       {recurrentBudgets.length === 0 ? (
-        <View className="flex-row items-center gap-3 px-1">
-          <Text className="flex-1 text-[13px] font-semi text-muted">
-            No se pudieron cargar los presupuestos recurrentes.
+        loadingRecurrentBudgets ? (
+          <Text className="px-1 text-[13px] font-semi text-muted">Cargando presupuestos recurrentes…</Text>
+        ) : recurrentBudgetsError ? (
+          <View className="gap-1 px-1">
+            <Text className="text-[13px] font-semi text-muted">{recurrentBudgetsError}</Text>
+            {onRetryRecurrentBudgets ? (
+              <Button variant="ghost" icon="swap" block onPress={onRetryRecurrentBudgets}>
+                Reintentar
+              </Button>
+            ) : null}
+          </View>
+        ) : (
+          <Text className="px-1 text-[13px] font-semi text-muted">
+            Aún no tienes presupuestos recurrentes. Créalos desde el menú de ajustes.
           </Text>
-          {onRetryRecurrentBudgets ? (
-            <Button variant="ghost" icon="swap" onPress={onRetryRecurrentBudgets}>
-              Reintentar
-            </Button>
-          ) : null}
-        </View>
+        )
       ) : available.length > 0 ? (
         <View className="gap-[9px]">
           <Text className="px-1 pt-1 text-[12px] font-strong uppercase tracking-[0.96px] text-faint">

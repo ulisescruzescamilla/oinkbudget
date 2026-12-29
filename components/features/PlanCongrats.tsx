@@ -6,13 +6,12 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HappyOink, Icon, Text } from '@/components/ui';
-import { PlanPeriodType } from '@/types/PlanType';
-import { cashFormatRounded } from '@/utils/formatting';
-import { getPlanPeriod } from '@/utils/plan';
+import type { PeriodType } from '@/types/PeriodType';
+import { cashFormatRounded, formatPeriod } from '@/utils/formatting';
 import { useTheme } from '@/styles/useTheme';
 
 export interface PlanCongratsProps {
-  period: PlanPeriodType;
+  period: PeriodType;
   income: number;
   /** Total assigned across the plan's budgets. */
   allocated: number;
@@ -75,15 +74,14 @@ function Confetti() {
 /** Celebration + summary shown once the plan's budgets are saved. */
 export function PlanCongrats({ period, income, allocated, budgetCount, savings }: PlanCongratsProps) {
   const t = useTheme();
-  const meta = getPlanPeriod(period);
   const pop = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.spring(pop, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }).start();
   }, [pop]);
 
-  const recap: { label: string; value: string; color?: string; icon?: typeof meta.icon }[] = [
-    { label: 'Periodo', value: meta.label, icon: meta.icon },
+  const recap: { label: string; value: string; color?: string; icon?: 'cal' }[] = [
+    { label: 'Periodo', value: formatPeriod(period.start_date, period.end_date), icon: 'cal' },
     { label: 'Ingreso', value: cashFormatRounded(income) },
     { label: 'Presupuestos', value: String(budgetCount) },
     savings != null
@@ -126,7 +124,7 @@ export function PlanCongrats({ period, income, allocated, budgetCount, savings }
             <Text className="text-[11px] font-display uppercase text-faint">{cell.label}</Text>
             <View className="mt-1 flex-row items-center gap-[7px]">
               {cell.icon ? <Icon name={cell.icon} size={17} strokeWidth={2.2} color={t.primary} /> : null}
-              <Text className="font-display text-[17px]" style={cell.color ? { color: cell.color } : undefined}>
+              <Text className="flex-shrink font-display text-[17px]" style={cell.color ? { color: cell.color } : undefined}>
                 {cell.value}
               </Text>
             </View>
