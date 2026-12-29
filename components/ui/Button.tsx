@@ -8,6 +8,7 @@
  *  - `danger-soft`  tinted destructive
  *  - `danger`       solid destructive (confirm modal's main action)
  *  - `text`         borderless, muted label (dismiss / cancel actions)
+ *  - `text-danger`  borderless destructive label (delete below a primary action)
  */
 import { ActivityIndicator, Pressable, type PressableProps, View } from 'react-native';
 import { tv, type VariantProps } from 'tailwind-variants';
@@ -25,6 +26,7 @@ const button = tv({
       'danger-soft': 'bg-expense-soft',
       danger: 'bg-expense',
       text: 'bg-transparent active:bg-card-2',
+      'text-danger': 'bg-transparent active:bg-expense-soft',
     },
     size: {
       md: 'px-5 py-3.5',
@@ -46,6 +48,7 @@ const label = tv({
       'danger-soft': 'text-expense',
       danger: 'text-white',
       text: 'text-muted',
+      'text-danger': 'text-expense',
     },
     size: { md: 'text-[15px]', lg: 'text-base' },
   },
@@ -79,6 +82,7 @@ function useVariantColor(variant: Variant): string {
     case 'soft':
       return t.primary;
     case 'danger-soft':
+    case 'text-danger':
       return t.expense;
     case 'danger':
       return 'white';

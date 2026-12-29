@@ -6,13 +6,14 @@
 .auth-status { color: #fff; }
 .auth-status .dots i { background: #fff; }
 
-.splash { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-.splash::before, .splash::after {
+.splash, .login-hero { position: relative; overflow: hidden; }
+.splash { flex: 1; display: flex; flex-direction: column; }
+.splash::before, .splash::after, .login-hero::before, .login-hero::after {
   content: ""; position: absolute; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(255,255,255,.2), transparent 70%);
 }
-.splash::before { width: 420px; height: 420px; top: -130px; right: -160px; }
-.splash::after  { width: 360px; height: 360px; bottom: -120px; left: -150px; }
+.splash::before, .login-hero::before { width: 420px; height: 420px; top: -130px; right: -160px; }
+.splash::after,  .login-hero::after  { width: 360px; height: 360px; bottom: -120px; left: -150px; }
 .splash-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .splash-logo {
   width: 132px; height: 132px; border-radius: 40px; margin-bottom: 14px;
@@ -50,6 +51,8 @@
   width: 40px; height: 40px; border: none; border-radius: 12px; cursor: pointer;
   display: grid; place-items: center; background: transparent; color: var(--muted);
 }
+.keep-row { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--text); }
+.keep-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); cursor: pointer; flex: none; }
 .login-link {
   align-self: flex-end; border: none; background: none; cursor: pointer; padding: 2px;
   font-family: inherit; font-size: 13px; font-weight: 700; color: var(--primary);

@@ -4,7 +4,7 @@
  */
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
-import { Button, cn, Icon, Input, Switch, Text } from '@/components/ui';
+import { Button, cn, Icon, Input, Text } from '@/components/ui';
 import type { LoginPayload } from '@/types/AuthType';
 import { AppError, FieldErrors, getFieldError } from '@/utils/errorHandler';
 import { useTheme } from '@/styles/useTheme';
@@ -122,15 +122,23 @@ export function LoginForm({ onSubmit, loading, error, fieldErrors, onEdit }: Log
         <FieldError message={passwordError} />
       </View>
 
-      <View className="flex-row items-center gap-3">
-        <View className="min-w-0 flex-1">
-          <Text className="font-strong text-sm text-text">Mantener sesión iniciada</Text>
-          <Text className="mt-0.5 font-strong text-xs leading-[16px] text-muted">
-            Si la desactivas, te pediremos entrar de nuevo al abrir la app. Sin conexión entras directo.
-          </Text>
+      <Pressable
+        onPress={() => setKeep((value) => !value)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: keep }}
+        accessibilityLabel="Mantener sesión iniciada"
+        className="flex-row items-center gap-2.5"
+      >
+        <View
+          className={cn(
+            'h-5 w-5 items-center justify-center rounded-[5px] border-2',
+            keep ? 'border-primary bg-primary' : 'border-border-2'
+          )}
+        >
+          {keep ? <Icon name="check" size={14} strokeWidth={3.2} color={t.onPrimary} /> : null}
         </View>
-        <Switch value={keep} onValueChange={setKeep} accessibilityLabel="Mantener sesión iniciada" />
-      </View>
+        <Text className="font-strong text-sm text-text">Mantener sesión iniciada</Text>
+      </Pressable>
 
       {formError ? (
         <View accessibilityRole="alert" className="rounded-chip bg-expense-soft px-3.5 py-[11px]">

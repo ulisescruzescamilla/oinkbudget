@@ -35,7 +35,7 @@ describe('BudgetAccordionCard', () => {
     expect(screen.queryByText('Editar')).toBeNull();
   });
 
-  it('shows the expanded stats, period, and actions when open', async () => {
+  it('shows the expanded stats and stacked actions when open', async () => {
     await render(
       <BudgetAccordionCard budget={budget} open onToggle={noop} onEdit={noop} onDelete={noop} />
     );
@@ -43,7 +43,7 @@ describe('BudgetAccordionCard', () => {
     expect(screen.getByText('Gastado')).toBeTruthy();
     expect(screen.getByText('Máximo')).toBeTruthy();
     expect(screen.getByText('Restante')).toBeTruthy();
-    expect(screen.getByText(/4 – 30 jun 2026/)).toBeTruthy();
+    expect(screen.getByText('Eliminar presupuesto')).toBeTruthy();
     expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 

@@ -6,9 +6,8 @@
  * screen (`launch_screen.xml` on Android, `SplashScreen.storyboard` on iOS), so
  * hiding the native one on first layout is seamless.
  */
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, type ReactNode } from 'react';
-import { StatusBar, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -19,32 +18,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NativeSplash from 'react-native-splash-screen';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { OinkMark } from '@/components/ui';
-import { useTheme } from '@/styles/useTheme';
+import { HeroBackground, OinkMark } from '@/components/ui';
 
 /** Minimum time the splash stays on screen, in ms (`Splash` in `design/src/auth.jsx`). */
 export const SPLASH_DURATION_MS = 2200;
 
 /** Width of the loading bar, in px. */
 const BAR_WIDTH = 130;
-
-/** One of the soft white circles bleeding off the corners. */
-function Glow({ size, style }: { size: number; style: ViewStyle }) {
-  return (
-    <View pointerEvents="none" style={[styles.glow, style]}>
-      <Svg width={size} height={size}>
-        <Defs>
-          <RadialGradient id="glow" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#fff" stopOpacity={0.2} />
-            <Stop offset="0.99" stopColor="#fff" stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={size / 2} fill="url(#glow)" />
-      </Svg>
-    </View>
-  );
-}
 
 /** Progress from 0 to 1, started on mount. Starts finished when motion is reduced. */
 function useEntrance(duration: number, delay: number, easing: (value: number) => number) {
@@ -72,7 +52,6 @@ function Rise({ delay, children }: { delay: number; children: ReactNode }) {
 
 /** Splash screen shown at app startup, covering the whole window. */
 export function SplashScreen() {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
 
   const pop = useEntrance(700, 0, POP_EASING);
@@ -91,15 +70,7 @@ export function SplashScreen() {
       accessibilityLabel="Cargando OinkBudget"
     >
       <StatusBar barStyle="light-content" />
-      <LinearGradient
-        colors={theme.hero}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={[StyleSheet.absoluteFill, styles.shade]} />
-      <Glow size={420} style={{ top: -130, right: -160 }} />
-      <Glow size={360} style={{ bottom: -120, left: -150 }} />
+      <HeroBackground />
 
       <View style={[styles.middle, { paddingTop: insets.top }]}>
         <Animated.View style={[styles.logo, logoStyle]}>
@@ -125,8 +96,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     overflow: 'hidden',
   },
-  shade: { backgroundColor: 'rgba(25,5,60,0.16)' },
-  glow: { position: 'absolute' },
   middle: {
     flex: 1,
     alignItems: 'center',

@@ -1,4 +1,4 @@
-@babel/standalone 7.29.0 (https://babeljs.io), unchanged. It holds code and data from the packages below.
+@babel/standalone 7.29.9 (https://babeljs.io), unchanged. It holds code and data from the packages below.
 
 MIT License
 
