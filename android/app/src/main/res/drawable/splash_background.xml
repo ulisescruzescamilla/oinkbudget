@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First frame of the splash in design/auth.css; screens/SplashScreen.tsx draws the same. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item>
+    <shape android:shape="rectangle">
+      <gradient
+        android:angle="315"
+        android:startColor="@color/splash_gradient_start"
+        android:endColor="@color/splash_gradient_end" />
+    </shape>
+  </item>
+  <item>
+    <shape android:shape="rectangle">
+      <solid android:color="#2919053C" />
+    </shape>
+  </item>
+  <item
+    android:width="420dp"
+    android:height="420dp"
+    android:gravity="top|right"
+    android:top="-130dp"
+    android:right="-160dp">
+    <shape android:shape="oval">
+      <gradient
+        android:type="radial"
+        android:gradientRadius="208dp"
+        android:startColor="#33FFFFFF"
+        android:endColor="#00FFFFFF" />
+    </shape>
+  </item>
+  <item
+    android:width="360dp"
+    android:height="360dp"
+    android:gravity="bottom|left"
+    android:bottom="-120dp"
+    android:left="-150dp">
+    <shape android:shape="oval">
+      <gradient
+        android:type="radial"
+        android:gradientRadius="178dp"
+        android:startColor="#33FFFFFF"
+        android:endColor="#00FFFFFF" />
+    </shape>
+  </item>
+</layer-list>

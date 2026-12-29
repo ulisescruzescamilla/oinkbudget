@@ -1,5 +1,8 @@
 <resources>
-  <color name="splashscreen_background">#ffffff</color>
+  <color name="splash_gradient_start">#835FF2</color>
+  <color name="splash_gradient_end">#8747D7</color>
+  <!-- Middle of the shaded gradient: the solid color of the Android 12+ system splash. -->
+  <color name="splash_system_background">#7447CA</color>
   <color name="iconBackground">#ffffff</color>
   <color name="colorPrimary">#023c69</color>
 </resources>

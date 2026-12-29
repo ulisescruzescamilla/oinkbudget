@@ -1,0 +1,8 @@
+<resources>
+  <!-- Android 12+ always draws a system splash first; keep it a plain color with no icon. -->
+  <style name="Theme.App.SplashScreen" parent="AppTheme">
+    <item name="android:windowBackground">@drawable/splash_background</item>
+    <item name="android:windowSplashScreenBackground">@color/splash_system_background</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+  </style>
+</resources>
