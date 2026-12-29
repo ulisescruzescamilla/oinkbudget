@@ -21,16 +21,21 @@ const usePeriodsVersion = () => {
   const [, set] = React.useState(0);
   React.useEffect(() => { const f = () => set(v => v + 1); periodSubs.add(f); return () => periodSubs.delete(f); }, []);
 };
-const touchPeriods = () => periodSubs.forEach(f => f());
+const touchPeriods = () => {
+  try { localStorage.setItem("oink.periods.v1", JSON.stringify(BUDGET_PERIODS)); } catch (e) {}
+  periodSubs.forEach(f => f());
+};
 /* first period (other than `skipId`) whose dates cross [start, end] */
 const periodOverlap = (start, end, skipId) => BUDGET_PERIODS.find(p => p.id !== skipId && start <= p.end_date && end >= p.start_date);
 /* only one period is active at a time */
 const savePeriod = (id, { start_date, end_date, is_active }) => {
   if (is_active) BUDGET_PERIODS.forEach(p => { p.is_active = false; });
   const cur = id && BUDGET_PERIODS.find(p => p.id === id);
+  let savedId = id;
   if (cur) Object.assign(cur, { start_date, end_date, is_active: is_active || cur.is_active });
-  else BUDGET_PERIODS.push({ id: "p" + Date.now().toString(36), start_date, end_date, is_active });
+  else { savedId = "p" + Date.now().toString(36); BUDGET_PERIODS.push({ id: savedId, start_date, end_date, is_active }); }
   touchPeriods();
+  return savedId;
 };
 const deletePeriod = (id) => {
   const p = BUDGET_PERIODS.find(x => x.id === id);
@@ -121,7 +126,7 @@ function Periods({ onEdit }) {
   );
 }
 
-function PeriodForm({ editId, onClose }) {
+function PeriodForm({ editId, onClose, onSaved }) {
   const cur = editId ? BUDGET_PERIODS.find(p => p.id === editId) : null;
   const last = [...BUDGET_PERIODS].sort((a, b) => b.end_date.localeCompare(a.end_date))[0];
   const defStart = last ? addDays(last.end_date, 1) : "2026-01-01";
@@ -143,8 +148,9 @@ function PeriodForm({ editId, onClose }) {
     }
     setErr(e);
     if (e.start || e.end) return;
-    savePeriod(editId, { start_date: start, end_date: end, is_active: active });
+    const savedId = savePeriod(editId, { start_date: start, end_date: end, is_active: active });
     onClose();
+    if (onSaved) onSaved(savedId);
     notifySuccess({ title: cur ? "Periodo actualizado" : "Periodo creado", sub: fmtRange({ start_date: start, end_date: end }) });
   };
 

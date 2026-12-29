@@ -10,7 +10,7 @@ BUILD_GRADLE="android/app/build.gradle"
 APP_JSON="app.json"
 PACKAGE_JSON="package.json"
 PACKAGE_LOCK="package-lock.json"
-BACKEND_API="http://berryhost.home:8081/api"
+BACKEND_API="http://192.168.0.5:8081/api"
 NETWORK_SECURITY_CONFIG="android/app/src/main/res/xml/network_security_config.xml"
 # ----------------
 

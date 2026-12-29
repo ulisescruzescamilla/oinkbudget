@@ -29,14 +29,6 @@
       "expo-web-browser",
       "expo-font",
       [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/splash-icon.png",
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
-        }
-      ],
-      [
         "expo-sqlite",
         {
           "enableFTS": true,

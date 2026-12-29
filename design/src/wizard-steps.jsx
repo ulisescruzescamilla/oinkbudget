@@ -2,13 +2,6 @@
    Pure presentational; all state lives in Wizard (wizard.jsx). */
 const { useMemo: useMemoW, useState: useStateW } = React;
 
-/* ---- period catalogue ---- */
-const PERIODS = {
-  mensual:   { label: "Mensual",   sub: "Un plan cada mes",          range: "1 – 30 jun 2026",  icon: "cal",  incLabel: "Ingreso mensual" },
-  quincenal: { label: "Quincenal", sub: "Cada dos semanas",          range: "16 – 30 jun 2026", icon: "swap", incLabel: "Ingreso quincenal" },
-  semanal:   { label: "Semanal",   sub: "Un plan cada semana",       range: "23 – 29 jun 2026", icon: "bolt", incLabel: "Ingreso semanal" },
-};
-
 /* suggested split (sums to 100) */
 const PLAN_TEMPLATE = [
   { cat: "Renta",        w: 30 },
@@ -21,22 +14,33 @@ const PLAN_TEMPLATE = [
 ];
 
 /* =================== STEP 1 · PERIODO =================== */
-function StepPeriodo({ period, setPeriod }) {
+function StepPeriodo({ period, setPeriod, onNew }) {
+  const list = [...BUDGET_PERIODS].sort((a, b) => b.start_date.localeCompare(a.start_date));
   return (
     <div className="wiz-pad">
-      {Object.entries(PERIODS).map(([key, p]) => (
-        <button key={key} className={"opt" + (period === key ? " on" : "")} onClick={() => setPeriod(key)}>
-          <span className="opt-ic"><Icon name={p.icon} size={23} sw={2.1} /></span>
-          <span className="opt-mid">
-            <span className="t1">{p.label}</span>
-            <span className="t2">{p.sub} · {p.range}</span>
-          </span>
-          <span className="opt-check"><Icon name="check" size={14} sw={3} /></span>
-        </button>
-      ))}
+      {list.map(p => {
+        const st = periodStatus(p), n = periodBudgets(p).length, on = period === p.id;
+        return (
+          <button key={p.id} type="button" className={"opt" + (on ? " on" : "")} aria-pressed={on} onClick={() => setPeriod(p.id)}>
+            <span className="opt-ic"><Icon name="cal" size={23} sw={2.1} /></span>
+            <span className="opt-mid">
+              <span className="t1 money">{fmtRange(p)}</span>
+              <span className="t2">{st.label} · {n === 0 ? "Sin presupuestos" : n === 1 ? "1 presupuesto" : `${n} presupuestos`}</span>
+            </span>
+            <span className="opt-check"><Icon name="check" size={14} sw={3} /></span>
+          </button>
+        );
+      })}
+      <button type="button" className="opt-add" onClick={onNew}>
+        <span className="ic"><Icon name="plus" size={20} sw={2.6} /></span>
+        <span className="opt-mid">
+          <span className="t1">Crear nuevo periodo</span>
+          <span className="t2">Define sus fechas de inicio y fin</span>
+        </span>
+      </button>
       <div className="rowflex gap8 fs13 t-muted fw7" style={{ padding: "8px 6px 0" }}>
         <Icon name="bolt" size={16} sw={2.2} />
-        <span>Podrás cambiar el periodo más adelante sin perder tus presupuestos.</span>
+        <span>Cada presupuesto del plan pertenecerá al periodo que elijas.</span>
       </div>
     </div>
   );
@@ -123,7 +127,7 @@ function StepCuentas({ accounts, accSel, toggleAcc, addAccount, dark }) {
 /* =================== STEP 3 · INGRESO =================== */
 function StepIngreso({ income, setIncome, period, accTotal, accounts, accSel, incAcc, setIncAcc, dark }) {
   const selAccs = (accounts || []).filter(a => accSel[a.id]);
-  const meta = PERIODS[period];
+  const meta = BUDGET_PERIODS.find(x => x.id === period) || BUDGET_PERIODS[0];
   const press = (k) => {
     setIncome(prev => {
       if (k === "del") return Math.floor(prev / 10);
@@ -155,8 +159,8 @@ function StepIngreso({ income, setIncome, period, accTotal, accounts, accSel, in
         ))}
       </div>
       <div className="rowflex gap8 fs13 t-muted fw7 center" style={{ justifyContent: "center", marginTop: 12 }}>
-        <Icon name={meta.icon} size={15} sw={2.1} />
-        <span>{meta.incLabel} · {meta.range}</span>
+        <Icon name="cal" size={15} sw={2.1} />
+        <span>Ingreso del periodo · {fmtRange(meta)}</span>
       </div>
       <div className="field" style={{ marginTop: 18 }}>
         <label>¿A qué cuenta llega este ingreso?</label>
@@ -177,7 +181,7 @@ function StepIngreso({ income, setIncome, period, accTotal, accounts, accSel, in
 }
 
 /* =================== STEP 4 · REPARTO =================== */
-function StepReparto({ income, rows, setRowAmt, removeRow, addRow, mode, setMode, allocated, remaining, applyTemplate, dark }) {
+function StepReparto({ income, rows, setRowAmt, removeRow, addRow, mode, setMode, allocated, remaining, applyTemplate, dark, listState = "ready", listError, onRetry }) {
   const pctOf = (a) => income > 0 ? Math.round(a / income * 100) : 0;
   const segs = rows.filter(r => r.amt > 0);
   const usedCats = rows.map(r => r.cat);
@@ -230,8 +234,18 @@ function StepReparto({ income, rows, setRowAmt, removeRow, addRow, mode, setMode
         )}
       </div>
 
+      {/* recurrent budgets not loaded: loading, failed or none created */}
+      {listState === "loading" && <p className="sub" style={{ padding: "0 4px" }}>Cargando presupuestos recurrentes…</p>}
+      {listState === "error" && (
+        <div className="stack" style={{ gap: 4 }}>
+          <p className="sub" style={{ padding: "0 4px" }}>{listError || "No se pudieron cargar los presupuestos recurrentes."}</p>
+          <button className="btn btn-block" onClick={onRetry}><Icon name="swap" size={17} sw={2.2} /> Reintentar</button>
+        </div>
+      )}
+      {listState === "empty" && <p className="sub" style={{ padding: "0 4px" }}>Aún no tienes presupuestos recurrentes. Créalos desde el menú de ajustes.</p>}
+
       {/* add category */}
-      {available.length > 0 && (
+      {listState === "ready" && available.length > 0 && (
         <div className="stack" style={{ gap: 9 }}>
           <span className="eyebrow" style={{ padding: "4px 4px 0" }}>Agregar presupuesto recurrente</span>
           <div className="addcat">
@@ -270,4 +284,4 @@ function HappyOink({ size = 96 }) {
   );
 }
 
-Object.assign(window, { PERIODS, PLAN_TEMPLATE, ACC_TYPES, NewAccountInline, StepPeriodo, StepCuentas, StepIngreso, StepReparto, HappyOink });
+Object.assign(window, { PLAN_TEMPLATE, ACC_TYPES, NewAccountInline, StepPeriodo, StepCuentas, StepIngreso, StepReparto, HappyOink });

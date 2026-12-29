@@ -15,13 +15,17 @@ jest.mock('expo-router', () => ({
 jest.mock('@/hooks/useBudgets', () => ({ useBudgets: jest.fn() }));
 jest.mock('@/services/budgetService', () => ({ budgetService: { countByPeriod: jest.fn().mockResolvedValue({}) } }));
 jest.mock('@/hooks/usePeriods', () => ({ usePeriods: jest.fn() }));
+let mockOnline = true;
+jest.mock('@/hooks/useSyncStatus', () => ({ useSyncStatus: () => ({ isOnline: mockOnline }) }));
 jest.mock('@/navigation/ScreenLayout', () => ({
   ScreenLayout: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('@/components/ui', () => {
   const { Text, View } = require('react-native');
   const Pass = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>;
-  return { askConfirm: jest.fn(), Button: () => null, Card: Pass, CardHeader: Pass, Pill: Pass, Sheet: Pass, Text };
+  return { askConfirm: jest.fn(), Button: ({ children, disabled }: { children: React.ReactNode; disabled?: boolean }) => (
+    <Text accessibilityState={{ disabled: !!disabled }}>{children}</Text>
+  ), Card: Pass, CardHeader: Pass, Pill: Pass, Sheet: Pass, Text };
 });
 jest.mock('@/components/features', () => {
   const { Text } = require('react-native');
@@ -65,7 +69,16 @@ const setup = async (selected: PeriodType | null, budgets: BudgetType[] = []) =>
 };
 
 describe('BudgetsScreen periods', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockOnline = true;
+  });
+
+  it.each([[true, false], [false, true]])('with online=%s disables the plan wizard button: %s', async (online, disabled) => {
+    mockOnline = online;
+    await setup(null);
+    expect(screen.getByText('Armar mi plan con el asistente').props.accessibilityState).toEqual({ disabled });
+  });
 
   it('loads the budgets of the selected period', async () => {
     await setup(periods[1]);

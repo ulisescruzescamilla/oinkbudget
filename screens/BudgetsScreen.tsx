@@ -11,6 +11,7 @@ import { ScreenLayout } from '@/navigation/ScreenLayout';
 import { useBudgets } from '@/hooks/useBudgets';
 import { usePeriods } from '@/hooks/usePeriods';
 import { usePeriodCounts } from '@/hooks/usePeriodCounts';
+import { useSyncStatus } from '@/hooks/useSyncStatus';
 import { BudgetType } from '@/types/BudgetType';
 import { cashFormat } from '@/utils/formatting';
 import { periodStatus } from '@/utils/periods';
@@ -39,6 +40,8 @@ export function BudgetsScreen() {
   useFocusEffect(useCallback(() => { refreshPeriods(); }, [refreshPeriods]));
 
   const counts = usePeriodCounts(budgets);
+  // The plan wizard only works against the API, so it can't be opened offline.
+  const { isOnline } = useSyncStatus();
 
   const refreshAll = () => { refreshPeriods(); refresh(); };
 
@@ -109,7 +112,7 @@ export function BudgetsScreen() {
         )}
       </Card>
 
-      <Button variant="soft" icon="bolt" block size="lg" onPress={() => router.push('/plan-wizard')}>
+      <Button variant="soft" icon="bolt" block size="lg" disabled={!isOnline} onPress={() => router.push('/plan-wizard')}>
         Armar mi plan con el asistente
       </Button>
 

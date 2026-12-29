@@ -70,6 +70,9 @@ const BUDGET_PERIODS = [
   { id: "p2", start_date: "2026-05-04", end_date: "2026-06-03", is_active: false },
   { id: "p3", start_date: "2026-06-04", end_date: "2026-06-30", is_active: true },
 ];
+try { const s = JSON.parse(localStorage.getItem("oink.periods.v1"));
+  if (Array.isArray(s) && s.length && s.filter(p => p.is_active).length === 1 && s.every(p => p.id && p.start_date && p.end_date)) BUDGET_PERIODS.splice(0, BUDGET_PERIODS.length, ...s);
+} catch (e) {}
 
 const BUDGETS = [
   { id: "b1", name: "Mercado",      cat: "Mercado",      max: 5000, spent: 3240 },
