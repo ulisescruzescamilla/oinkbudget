@@ -102,9 +102,6 @@ function Budgets({ dark, onAdd, period, onPeriod }) {
                     </div>
                   ))}
                 </div>
-                <div className="rowflex gap8 fs13 t-muted fw7" style={{ marginBottom: 14 }}>
-                  <Icon name="cal" size={16} sw={2} /> Periodo: <span className="fw8" style={{ color: "var(--text)" }}>{fmtRange(period)}</span>
-                </div>
                 <div className="stack" style={{ gap: 4 }}>
                   <button className="btn btn-soft btn-block"><Icon name="edit" size={17} sw={2.2} /> Editar</button>
                   <button className="btn btn-text danger btn-block"

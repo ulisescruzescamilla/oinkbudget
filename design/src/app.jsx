@@ -21,7 +21,7 @@ const SCREENS = {
 
 function App() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
-  const [auth, setAuth] = useState("splash"); // splash -> login -> app
+  const [auth, setAuth] = useState(() => { try { return localStorage.getItem("oink.session.v1") === "1" ? "app" : "splash"; } catch (e) { return "splash"; } }); // splash -> login -> app
   const [screen, setScreen] = useState("home");
   const [periodId, setPeriodId] = useState(() => (BUDGET_PERIODS.find(p => p.is_active) || BUDGET_PERIODS[0]).id);
   const [periodSheet, setPeriodSheet] = useState(false);
@@ -50,7 +50,7 @@ function App() {
     { id: "periods", icon: "cal", label: "Periodos", sub: "Crea, edita y elimina los periodos de tus presupuestos", onClick: () => { setMenu(false); openSub("periods"); } },
     { id: "txcats", icon: "filter", label: "Categorías", sub: "Clasifica tus ingresos y gastos", onClick: () => { setMenu(false); openSub("txcats"); } },
     { id: "theme", icon: isDark ? "sun" : "moon", label: "Modo oscuro", toggle: isDark, onClick: () => setTweak("theme", isDark ? "light" : "dark") },
-    { id: "logout", icon: "logout", label: "Cerrar sesión", onClick: () => { setMenu(false); setAuth("login"); } },
+    { id: "logout", icon: "logout", label: "Cerrar sesión", onClick: () => { setMenu(false); try { localStorage.removeItem("oink.session.v1"); } catch (e) {} setAuth("login"); } },
   ];
   const [newBudget, setNewBudget] = useState(false);
   const [newAccount, setNewAccount] = useState(false);
@@ -81,7 +81,7 @@ function App() {
         <div className="phone" style={{ fontFamily: fontStack }}>
 
           {auth === "splash" && <Splash onDone={() => setAuth("login")} />}
-          {auth === "login" && <><Login onLogin={() => { setScreen("home"); setAuth("app"); }} /><SuccessHost /></>}
+          {auth === "login" && <><Login onLogin={(keep) => { try { keep ? localStorage.setItem("oink.session.v1", "1") : localStorage.removeItem("oink.session.v1"); } catch (e) {} setScreen("home"); setAuth("app"); }} /><SuccessHost /></>}
 
           {auth === "app" && <>
           {/* status bar */}

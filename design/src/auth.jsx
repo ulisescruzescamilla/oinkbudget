@@ -33,6 +33,7 @@ function Login({ onLogin }) {
   const [show, setShow] = React.useState(false);
   const [errors, setErrors] = React.useState({});
   const [busy, setBusy] = React.useState(false);
+  const [keep, setKeep] = React.useState(true);
   const timer = React.useRef(null);
   React.useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -47,7 +48,7 @@ function Login({ onLogin }) {
     setErrors(next);
     if (next.email || next.pass) return;
     setBusy(true);
-    timer.current = setTimeout(onLogin, 700);
+    timer.current = setTimeout(() => onLogin(keep), 700);
   };
 
   const forgot = () => {
@@ -88,6 +89,10 @@ function Login({ onLogin }) {
           </div>
           {errors.pass && <span id="login-pass-err" className="field-err" role="alert">{errors.pass}</span>}
         </div>
+        <label className="keep-row" htmlFor="login-keep">
+          <input id="login-keep" type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+          <span>Mantener sesión iniciada</span>
+        </label>
         <button type="button" className="login-link" onClick={forgot}>¿Olvidaste tu contraseña?</button>
         <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy} aria-busy={busy}>
           {busy ? <><span className="spinner" aria-hidden="true" /> Entrando…</> : "Iniciar sesión"}

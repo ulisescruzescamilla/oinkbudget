@@ -44,7 +44,7 @@ describe('LoginForm', () => {
     expect(emailError).toBeTruthy();
   });
 
-  it('submits keepSession true by default and false once the switch is turned off', async () => {
+  it('submits keepSession true by default and false once the checkbox is unchecked', async () => {
     const onSubmit = jest.fn();
     await render(<LoginForm onSubmit={onSubmit} loading={false} error={null} onEdit={() => {}} />);
     await fireEvent.changeText(screen.getByPlaceholderText('tu@correo.com'), 'a@b.co');

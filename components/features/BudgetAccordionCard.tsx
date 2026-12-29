@@ -5,7 +5,7 @@
 import { Pressable, View } from 'react-native';
 import { Button, Card, Icon, IconTile, ProgressBar, Text, type IconName } from '@/components/ui';
 import { BudgetType } from '@/types/BudgetType';
-import { cashFormat, formatDateRange } from '@/utils/formatting';
+import { cashFormat } from '@/utils/formatting';
 import { useTheme } from '@/styles/useTheme';
 
 export interface BudgetAccordionCardProps {
@@ -25,18 +25,16 @@ export function BudgetAccordionCard({ budget, open, onToggle, onEdit, onDelete }
   const avail = max - spent;
   const pct = max > 0 ? Math.round((spent / max) * 100) : 0;
   const over = avail <= 0;
-  const period =
-    budget.start_date && budget.end_date
-      ? formatDateRange(new Date(budget.start_date), new Date(budget.end_date))
-      : null;
+  const color = budget.category?.color;
 
   return (
     <Card flush>
-      <Pressable className="flex-row items-center gap-3 px-4 py-4" onPress={onToggle}>
+      <Pressable className="flex-row items-center gap-3 px-4 py-[15px]" onPress={onToggle}>
         <IconTile
-          color='white'
           icon={budget.category?.icon_code as IconName | undefined}
-          bg={budget.category?.color}
+          color={color ?? t.primary}
+          // 15% alpha of the category color, the design's soft tile.
+          bg={color ? `${color}26` : t.primarySoft}
         />
         <View className="min-w-0 flex-1">
           <Text className="font-strong text-[14.5px]" numberOfLines={1}>
@@ -50,7 +48,9 @@ export function BudgetAccordionCard({ budget, open, onToggle, onEdit, onDelete }
           <Text className="font-display text-[15px]" style={{ color: over ? t.expense : t.text }}>
             {pct}%
           </Text>
-          <Icon name={open ? 'chev' : 'chevd'} size={18} color={t.faint} />
+          <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+            <Icon name="chevd" size={18} color={t.faint} />
+          </View>
         </View>
       </Pressable>
 
@@ -79,21 +79,12 @@ export function BudgetAccordionCard({ budget, open, onToggle, onEdit, onDelete }
             ))}
           </View>
 
-          {period && (
-            <View className="mb-3.5 flex-row items-center gap-2">
-              <Icon name="cal" size={16} strokeWidth={2} color={t.muted} />
-              <Text className="text-[13px] font-semi text-muted">
-                Periodo: <Text className="font-strong text-text">{period}</Text>
-              </Text>
-            </View>
-          )}
-
-          <View className="flex-row gap-2.5">
-            <Button variant="soft" icon="edit" block onPress={onEdit} className="flex-1">
+          <View className="gap-1">
+            <Button variant="soft" icon="edit" block onPress={onEdit}>
               Editar
             </Button>
-            <Button variant="danger-soft" icon="trash" onPress={onDelete} style={{ width: 52 }}>
-              {''}
+            <Button variant="text-danger" icon="trash" block onPress={onDelete}>
+              Eliminar presupuesto
             </Button>
           </View>
         </View>

@@ -24,7 +24,7 @@ export function LoginScreen() {
         <View className="overflow-hidden rounded-b-[38px] pb-[76px]" style={{ paddingTop: insets.top }}>
           <HeroBackground />
           <View className="items-center gap-1.5 px-[18px] pt-7">
-            <View className="mb-3 h-[72px] w-[72px] items-center justify-center rounded-[23px] border border-white/30 bg-white/15">
+            <View className="mb-3 h-[72px] w-[72px] items-center justify-center rounded-[23px] border border-white/[0.28] bg-white/[0.16]">
               <OinkMark size={38} />
             </View>
             <Heading className="text-center text-[25px] tracking-tight text-white">Bienvenido de vuelta</Heading>
