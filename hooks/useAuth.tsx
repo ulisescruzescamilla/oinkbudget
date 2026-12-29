@@ -4,7 +4,8 @@ import { syncNow } from '@/services/syncService';
 import type { LoginPayload } from '@/types/AuthType';
 import type { AppError, FieldErrors } from '@/utils/errorHandler';
 import { onSessionExpired } from '@/utils/session';
-import { getToken } from '@/utils/tokenStorage';
+import { checkOnline } from '@/utils/networkStatus';
+import { getKeepSession, getToken } from '@/utils/tokenStorage';
 
 /** `loading` until the stored token has been read at startup. */
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
@@ -17,12 +18,26 @@ interface AuthContextValue {
   /** Per-field validation errors from the last failed login (422 response). */
   fieldErrors: FieldErrors | undefined;
   /** Resolves to whether the login succeeded. */
-  login: (payload: LoginPayload) => Promise<boolean>;
+  login: (payload: LoginPayload, keepSession?: boolean) => Promise<boolean>;
   logout: () => Promise<void>;
   clearErrors: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+/**
+ * Decides the status at app launch. A stored token opens the app when the user
+ * chose to keep the session, or when the device is offline (login is impossible
+ * then); otherwise the token is dropped and the login screen shows.
+ */
+async function resolveStartupStatus(): Promise<AuthStatus> {
+  const token = await getToken();
+  if (!token) return 'signedOut';
+  if (await getKeepSession()) return 'signedIn';
+  if (!(await checkOnline())) return 'signedIn';
+  await authService.logout();
+  return 'signedOut';
+}
 
 /**
  * Holds the session for the whole app. A stored token counts as signed in
@@ -36,17 +51,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onSessionExpired(() => setStatus('signedOut'));
-    getToken()
-      .then((token) => setStatus(token ? 'signedIn' : 'signedOut'))
+    resolveStartupStatus()
+      .then(setStatus)
       .catch(() => setStatus('signedOut'));
     return unsubscribe;
   }, []);
 
-  const login = useCallback(async (payload: LoginPayload) => {
+  const login = useCallback(async (payload: LoginPayload, keepSession = true) => {
     setLoading(true);
     setError(null);
     try {
-      await authService.login(payload);
+      await authService.login(payload, keepSession);
       setStatus('signedIn');
       syncNow();
       return true;

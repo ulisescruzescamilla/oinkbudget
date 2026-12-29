@@ -3,25 +3,27 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { askConfirm, Card, Chip, Icon, IconButton, Pill, Text } from '@/components/ui';
-import { EmptyState, ManageTxSheet, SuccessState, TransactionRow, balanceSignedAmount } from '@/components/features';
+import { EmptyState, ManageTxSheet, PeriodSelector, SuccessState, TransactionRow, balanceSignedAmount } from '@/components/features';
 import { Sheet } from '@/components/ui';
 import { ScreenLayout } from '@/navigation/ScreenLayout';
 import { useQuickAdd } from '@/navigation/QuickAddProvider';
 import { BalanceType } from '@/types/BalanceType';
 import { cashFormat, dayInAppTimeZone, formatDateInAppTimeZone, signedCash, todayInAppTimeZone } from '@/utils/formatting';
 import { useBalance } from '@/hooks/useBalance';
+import { usePeriods } from '@/hooks/usePeriods';
+import { usePeriodCounts } from '@/hooks/usePeriodCounts';
+import { isInPeriod } from '@/utils/periods';
 import { useTheme } from '@/styles/useTheme';
 
-type RangeKey = 'today' | 'week' | 'month' | 'all';
+type RangeKey = 'all' | 'today' | 'week';
 type TypeKey = 'all' | 'in' | 'out';
 
 const RANGES: { value: RangeKey; label: string }[] = [
+  { value: 'all', label: 'Todo el periodo' },
   { value: 'today', label: 'Hoy' },
-  { value: 'week', label: 'Semana' },
-  { value: 'month', label: 'Mes' },
-  { value: 'all', label: 'Todo' },
+  { value: 'week', label: '7 días' },
 ];
 
 /** How long the delete confirmation stays up before it closes itself. */
@@ -47,7 +49,7 @@ function dayLabel(key: string): string {
 
 /** Movimientos tab. */
 export function HistoryScreen() {
-  const [range, setRange] = useState<RangeKey>('today');
+  const [range, setRange] = useState<RangeKey>('all');
   const [type, setType] = useState<TypeKey>('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const [selected, setSelected] = useState<BalanceType | null>(null);
@@ -62,7 +64,15 @@ export function HistoryScreen() {
     return t === 'in' ? 'income' : 'expense';
   };
 
-  const { balances, loading, refresh, removeBalance } = useBalance(range, mapType(type));
+  const router = useRouter();
+  const { periods, selected: period, select, refresh: refreshPeriods } = usePeriods();
+  const counts = usePeriodCounts();
+  const { balances: allBalances, loading, refresh, removeBalance } = useBalance(range, mapType(type));
+  // Only the selected period's movements (all of them while no period is loaded).
+  const balances = useMemo(
+    () => (allBalances ?? []).filter((b) => !period || isInPeriod(b.created_at, period)),
+    [allBalances, period],
+  );
   const { edit } = useQuickAdd();
 
   /** Opens the edit form for a movement. Only rows already linked to a synced expense/income can be edited. */
@@ -107,7 +117,7 @@ export function HistoryScreen() {
   };
 
   // Re-pull whenever the tab regains focus (e.g. after saving a movement on the quick-add screen).
-  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
+  useFocusEffect(useCallback(() => { refresh(); refreshPeriods(); }, [refresh, refreshPeriods]));
 
   const income = (balances ?? []).filter((t) => t.type === 'income').reduce((s, t) => s + Math.abs(t.amount), 0);
   const expense = (balances ?? []).filter((t) => t.type === 'expense').reduce((s, t) => s + Math.abs(t.amount), 0);
@@ -126,7 +136,9 @@ export function HistoryScreen() {
   const activeFilters = (type !== 'all' ? 1 : 0);
 
   return (
-    <ScreenLayout eyebrow="Historial" title="Movimientos" refreshing={loading} onRefresh={() => refresh()}>
+    <ScreenLayout eyebrow="Historial" title="Movimientos" refreshing={loading} onRefresh={() => { refresh(); refreshPeriods(); }}>
+      <PeriodSelector periods={periods} value={period} onChange={select} counts={counts} onManage={() => router.push('/periods')} />
+
       <Card hero>
         <View className="flex-row items-start justify-between">
           <View>
@@ -165,7 +177,7 @@ export function HistoryScreen() {
       {/* History transactions */}
       {groups.length === 0 ? (
         <Card>
-          <EmptyState icon="search" message="Sin movimientos para estos filtros. Prueba con otro periodo." />
+          <EmptyState icon="search" message="Sin movimientos en este periodo con estos filtros. Prueba con otro periodo." />
         </Card>
       ) : (
         groups.map(([key, items]) => {

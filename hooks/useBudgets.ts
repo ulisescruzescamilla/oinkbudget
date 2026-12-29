@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { budgetService, BudgetPayload } from '@/services/budgetService';
 import { BudgetType } from '@/types/BudgetType';
 import { AppError, FieldErrors } from '@/utils/errorHandler';
@@ -14,8 +14,12 @@ interface BudgetsState {
 /**
  * Manages budgets state and exposes CRUD operations backed by the API.
  * Surfaces per-field validation errors from 422 responses in `fieldErrors`.
+ *
+ * @param periodId - When set, only the budgets of that period are loaded
  */
-export function useBudgets() {
+export function useBudgets(periodId: number | null = null) {
+  /** Identifies the latest fetch, so a slow response for a previous period is dropped. */
+  const fetchId = useRef(0);
   const [state, setState] = useState<BudgetsState>({
     budgets: [],
     loading: false,
@@ -39,15 +43,18 @@ export function useBudgets() {
 
   /** Fetches all budgets from the API. */
   const fetchBudgets = useCallback(async () => {
+    const id = ++fetchId.current;
     setState((s) => ({ ...s, loading: true, error: null, fieldErrors: null }));
     try {
-      const budgets = await budgetService.getAll();
+      const budgets = await (periodId == null ? budgetService.getAll() : budgetService.getByPeriod(periodId));
+      if (id !== fetchId.current) return;
       setState({ budgets, loading: false, error: null, fieldErrors: null });
     } catch (err) {
+      if (id !== fetchId.current) return;
       console.error(err);
       setState((s) => ({ ...s, loading: false, error: err as AppError }));
     }
-  }, []);
+  }, [periodId]);
 
   useEffect(() => { fetchBudgets(); }, [fetchBudgets]);
 
@@ -66,6 +73,7 @@ export function useBudgets() {
         is_recurrent: budget.is_recurrent,
         period: budget.period,
         category_id: budget.category_id,
+        period_id: budget.period_id,
         expense_amount: 0,
         ...(budget.max_limit > 0
           ? { max_limit: budget.max_limit }
@@ -101,6 +109,7 @@ export function useBudgets() {
         is_recurrent: budget.is_recurrent,
         period: budget.period,
         category_id: budget.category_id,
+        period_id: budget.period_id,
         ...(budget.max_limit > 0
           ? { max_limit: budget.max_limit }
           : { percentage_value: budget.percentage_value }),

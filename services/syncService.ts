@@ -254,6 +254,8 @@ const toAccountType = (a: ApiAccount): AccountType => ({ ...a, id: Number(a.id) 
 const toBudgetType = (b: ApiBudget): BudgetType => ({
   ...b,
   id: Number(b.id),
+  period: b.period ?? 'monthly',
+  is_recurrent: b.is_recurrent ?? false,
   start_date: parseApiDate(b.start_date),
   end_date: parseApiDate(b.end_date),
   category: b.category ? { ...b.category, id: Number(b.category.id) } : undefined,

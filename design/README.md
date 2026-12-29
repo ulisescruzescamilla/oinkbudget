@@ -58,6 +58,7 @@ Anything left out is listed below.
 - `auth.css`
 - `design-canvas.jsx`
 - `icon-kit.jsx`
+- `periods.css`
 - `screenshots/01-screens.png`
 - `screenshots/01-v.png`
 - `screenshots/02-screens.png`
@@ -95,6 +96,7 @@ Anything left out is listed below.
 - `src/dashboard.jsx`
 - `src/data.jsx`
 - `src/icons.jsx`
+- `src/periods.jsx`
 - `src/picker.jsx`
 - `src/quickadd.jsx`
 - `src/transactions.jsx`

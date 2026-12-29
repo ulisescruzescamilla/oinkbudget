@@ -8,11 +8,11 @@ import {
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { Stack, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import type * as SQLite from 'expo-sqlite';
 import { useDrizzleStudio } from 'expo-drizzle-studio-plugin';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'react-native';
+import NativeSplash from 'react-native-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useColorScheme } from 'nativewind';
@@ -30,8 +30,6 @@ export {
   ErrorBoundary,
 } from 'expo-router';
 
-SplashScreen.preventAutoHideAsync();
-
 /**
  * Root layout: loads fonts, opens the shared SQLite connection and runs
  * migrations, and wires the global providers (gesture handler, bottom
@@ -46,20 +44,22 @@ export default function RootLayout() {
   });
   const [db, setDb] = useState<SQLite.SQLiteDatabase | null>(null);
 
+  const [dbError, setDbError] = useState<unknown>(null);
+  const startupError = error ?? dbError;
+
   useEffect(() => {
-    if (error) throw error;
-  }, [error]);
+    if (!startupError) return;
+    // Uncover the error boundary, which the native launch screen would hide.
+    NativeSplash?.hide();
+    throw startupError;
+  }, [startupError]);
 
   useEffect(() => {
     (async () => {
       await initDatabase();
       setDb(await getDBConnection());
-    })();
+    })().catch(setDbError);
   }, []);
-
-  useEffect(() => {
-    if (loaded && db) SplashScreen.hideAsync();
-  }, [loaded, db]);
 
   if (!loaded || !db) return null;
 
@@ -104,6 +104,7 @@ function RootLayoutNav({ db }: { db: SQLite.SQLiteDatabase }) {
               <Stack.Screen name="categories" />
               <Stack.Screen name="plan-wizard" />
               <Stack.Screen name="recurrent-budgets" />
+              <Stack.Screen name="periods" />
             </Stack.Protected>
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="login" />

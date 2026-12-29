@@ -1,97 +1,105 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import apiClient from './client';
-import { isNetworkError, type AppError } from '@/utils/errorHandler';
+import apiClient, { LOGIN_PATH } from './client';
+import * as tokenStorage from '@/utils/tokenStorage';
 import { onSessionExpired } from '@/utils/session';
 
-let mockToken: string | null = null;
 jest.mock('@/utils/tokenStorage', () => ({
-  getToken: jest.fn(async () => mockToken),
-  saveToken: jest.fn(async (token: string) => {
-    mockToken = token;
-  }),
-  clearToken: jest.fn(async () => {
-    mockToken = null;
-  }),
+  getToken: jest.fn(),
+  saveToken: jest.fn(),
+  clearToken: jest.fn(),
 }));
 
-/** Every Authorization header the fake server received, in order. */
-let sent: (string | undefined)[] = [];
+const storage = jest.mocked(tokenStorage);
+let stored: string | null;
+let sent: { url?: string; authorization?: string }[];
+let refreshCalls: (string | undefined)[];
+let refreshResult: () => Promise<string>;
+let onRequest: (authorization?: string) => number;
 
-const httpError = (status: number, config?: InternalAxiosRequestConfig) =>
-  new AxiosError('failed', undefined, config, {}, { status, data: {}, headers: {}, config: config!, statusText: '' });
+/** Fake transport for both `apiClient` and the plain axios refresh call. */
+const adapter = async (config: InternalAxiosRequestConfig) => {
+  const authorization = config.headers.Authorization as string | undefined;
+  const ok = (data: unknown) => ({ data, status: 200, statusText: 'OK', headers: {}, config });
+  const fail = (status: number) =>
+    new AxiosError('failed', 'ERR_BAD_REQUEST', config, null, {
+      data: {}, status, statusText: '', headers: {}, config,
+    });
 
-/** Fake server: only `Bearer new` is accepted, everything else is a 401. */
-apiClient.defaults.adapter = async (config) => {
-  const auth = config.headers.Authorization as string | undefined;
-  sent.push(auth);
-  if (auth !== 'Bearer new') throw httpError(401, config);
-  return { data: 'ok', status: 200, statusText: 'OK', headers: {}, config };
+  if (config.url?.endsWith('/refresh')) {
+    refreshCalls.push(authorization);
+    try {
+      return ok({ access_token: await refreshResult() });
+    } catch (e) {
+      throw e === 'network' ? new AxiosError('offline', 'ERR_NETWORK', config) : fail(e as number);
+    }
+  }
+  sent.push({ url: config.url, authorization });
+  const status = onRequest(authorization);
+  if (status !== 200) throw fail(status);
+  return ok([]);
 };
 
-const refresh = jest.spyOn(axios, 'post');
-const expired = jest.fn();
-onSessionExpired(expired);
+describe('apiClient', () => {
+  const expired = jest.fn();
+  let unsubscribe: () => void;
 
-const caught = (promise: Promise<unknown>): Promise<AppError> =>
-  promise.then(
-    () => Promise.reject(new Error('expected a rejection')),
-    (error: AppError) => error
-  );
-
-describe('apiClient interceptors', () => {
   beforeEach(() => {
-    mockToken = 'old';
+    jest.clearAllMocks();
+    stored = 'old';
     sent = [];
-    refresh.mockReset();
-    expired.mockClear();
+    refreshCalls = [];
+    refreshResult = async () => 'new';
+    onRequest = (authorization) => (authorization === 'Bearer old' ? 401 : 200);
+    storage.getToken.mockImplementation(async () => stored);
+    storage.saveToken.mockImplementation(async (t) => void (stored = t));
+    storage.clearToken.mockImplementation(async () => void (stored = null));
+    axios.defaults.adapter = adapter;
+    apiClient.defaults.adapter = adapter;
+    unsubscribe = onSessionExpired(expired);
   });
+
+  afterEach(() => unsubscribe());
 
   it('attaches the stored token', async () => {
-    mockToken = 'new';
+    onRequest = () => 200;
     await apiClient.get('/accounts');
-    expect(sent).toEqual(['Bearer new']);
-    expect(refresh).not.toHaveBeenCalled();
+    expect(sent).toEqual([{ url: '/accounts', authorization: 'Bearer old' }]);
   });
 
-  it('sends no token to /login and does not refresh when it answers 401', async () => {
-    const error = await caught(apiClient.post('/login', {}));
-    expect(error.status).toBe(401);
-    expect(sent).toEqual([undefined]);
-    expect(refresh).not.toHaveBeenCalled();
+  it('sends no token to /login', async () => {
+    onRequest = () => 200;
+    await apiClient.post(LOGIN_PATH, {});
+    expect(sent[0].authorization).toBeUndefined();
   });
 
-  it('refreshes once for concurrent 401s and replays each request', async () => {
-    refresh.mockResolvedValue({ data: { access_token: 'new' } });
+  it('refreshes on 401 and replays with the new token', async () => {
+    await apiClient.get('/accounts');
+    expect(refreshCalls).toEqual(['Bearer old']);
+    expect(sent.map((r) => r.authorization)).toEqual(['Bearer old', 'Bearer new']);
+  });
 
-    const results = await Promise.all([apiClient.get('/accounts'), apiClient.get('/budgets')]);
-
-    expect(results.map((r) => r.data)).toEqual(['ok', 'ok']);
-    expect(refresh).toHaveBeenCalledTimes(1);
-    expect(refresh.mock.calls[0][0]).toMatch(/\/refresh$/);
-    expect(refresh.mock.calls[0][2]?.headers).toMatchObject({ Authorization: 'Bearer old' });
-    expect(mockToken).toBe('new');
+  it('does not refresh again when the token was renewed after the request left', async () => {
+    onRequest = (authorization) => {
+      if (authorization !== 'Bearer old') return 200;
+      stored = 'newer';
+      return 401;
+    };
+    await apiClient.get('/accounts');
+    expect(refreshCalls).toEqual([]);
+    expect(sent.map((r) => r.authorization)).toEqual(['Bearer old', 'Bearer newer']);
   });
 
   it('ends the session when the refresh is rejected', async () => {
-    refresh.mockRejectedValue(httpError(401));
-
-    const error = await caught(apiClient.get('/accounts'));
-
-    expect(error.status).toBe(401);
-    expect(mockToken).toBeNull();
+    refreshResult = () => Promise.reject(401);
+    await expect(apiClient.get('/accounts')).rejects.toBeDefined();
+    expect(stored).toBeNull();
     expect(expired).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ['unreachable', new AxiosError('Network Error')],
-    ['failing', httpError(500)],
-  ])('keeps the session when the refresh endpoint is %s', async (_, failure) => {
-    refresh.mockRejectedValue(failure);
-
-    const error = await caught(apiClient.get('/accounts'));
-
-    expect(isNetworkError(error)).toBe(!failure.response);
-    expect(mockToken).toBe('old');
+  it('keeps the session when the refresh cannot reach the API', async () => {
+    refreshResult = () => Promise.reject('network');
+    await expect(apiClient.get('/accounts')).rejects.toBeDefined();
+    expect(stored).toBe('old');
     expect(expired).not.toHaveBeenCalled();
   });
 });

@@ -71,7 +71,7 @@ apiClient.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(normalizeError(error))
+  (error) => Promise.reject(error)
 );
 
 // Renew the token on 401 and replay the request once; normalize every error.
@@ -89,18 +89,18 @@ apiClient.interceptors.response.use(
       return Promise.reject(normalizeError(error));
     }
 
-    // A request sent with an older token only needs replaying, not another refresh.
-    if (config.headers.Authorization === `Bearer ${token}`) {
-      try {
-        await refreshToken(token);
-      } catch (refreshError) {
-        // Unreachable API: report that, so callers fall back to local data.
-        return Promise.reject(normalizeError(isRejected(refreshError) ? error : refreshError));
-      }
+    try {
+      // Another request may have renewed the token since this one was sent: replay with it.
+      if (config.headers.Authorization === `Bearer ${token}`) await refreshToken(token);
+      const newToken = await getToken();
+      // Logged out while the refresh was in flight.
+      if (!newToken) return Promise.reject(normalizeError(error));
+      config.headers.Authorization = `Bearer ${newToken}`;
+      config._retried = true;
+      return apiClient(config);
+    } catch (refreshError) {
+      return Promise.reject(normalizeError(refreshError));
     }
-
-    config._retried = true;
-    return apiClient(config);
   }
 );
 

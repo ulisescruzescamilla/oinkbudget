@@ -1,22 +1,21 @@
-/**
- * Lets the API layer tell the UI that the session can no longer be renewed,
- * without the API layer importing anything from the UI.
- */
 type Listener = () => void;
 
 const listeners = new Set<Listener>();
 
 /**
- * Subscribes to session expiry.
+ * Subscribes to the end of the session (the API rejected the token).
  *
- * @returns Unsubscribe function
+ * @param listener - Called every time the session expires
+ * @returns A function that removes the listener
  */
 export function onSessionExpired(listener: Listener): () => void {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-/** Announces that the stored token was rejected and could not be renewed. */
+/** Notifies every subscriber that the session has ended. */
 export function emitSessionExpired(): void {
   listeners.forEach((listener) => listener());
 }

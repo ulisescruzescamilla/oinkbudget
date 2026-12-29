@@ -3,19 +3,21 @@ const { useState: useStateB } = React;
 
 const MONTHLY_INCOME = 20000;
 
-function Budgets({ dark, onAdd }) {
+function Budgets({ dark, onAdd, period, onPeriod }) {
+  const list = periodBudgets(period);
   const [open, setOpen] = useStateB("b1");
-  const allocated = BUDGETS.reduce((s, b) => s + b.max, 0);
+  const allocated = list.reduce((s, b) => s + b.max, 0);
   const unalloc = Math.max(0, MONTHLY_INCOME - allocated);
-  const segs = [...BUDGETS.map(b => ({ name: b.name, cat: b.cat, v: b.max })),
+  const segs = [...list.map(b => ({ name: b.name, cat: b.cat, v: b.max })),
     ...(unalloc > 0 ? [{ name: "Sin asignar", cat: null, v: unalloc }] : [])];
 
   return (
     <div className="screen-pad screen-anim has-cta">
+      <PeriodSelector period={period} onOpen={onPeriod} />
       <div className="card">
         <div className="card-h">
           <h3>Cómo divides tu ingreso</h3>
-          <Pill tone="primary">Junio</Pill>
+          <Pill tone={periodStatus(period).tone}>{periodStatus(period).label}</Pill>
         </div>
         <div className="statline" style={{ marginBottom: 4 }}>
           <span className="money" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.03em", color: "var(--text)" }}>{fmt0(allocated)}</span>
@@ -45,7 +47,7 @@ function Budgets({ dark, onAdd }) {
           <div className="rowflex gap8" style={{ marginTop: 14, padding: "11px 13px", background: "var(--primary-soft)",
             borderRadius: "var(--r-inner)", color: "var(--primary)" }}>
             <Icon name="bolt" size={18} sw={2.2} />
-            <span className="fw7 fs13">Tienes <b className="money">{fmt0(unalloc)}</b> sin asignar este mes.</span>
+            <span className="fw7 fs13">Tienes <b className="money">{fmt0(unalloc)}</b> sin asignar en este periodo.</span>
           </div>
         )}
       </div>
@@ -57,10 +59,17 @@ function Budgets({ dark, onAdd }) {
       {/* budget cards */}
       <div className="card-h" style={{ padding: "4px 4px 0", marginBottom: 0 }}>
         <h3>Tus presupuestos</h3>
-        <span className="fs12 t-faint fw7">{BUDGETS.length} activos</span>
+        <span className="fs12 t-faint fw7">{list.length} {list.length === 1 ? "presupuesto" : "presupuestos"}</span>
       </div>
 
-      {BUDGETS.map(b => {
+      {list.length === 0 && (
+        <div className="card empty">
+          <div className="em-ic"><Icon name="chart" size={28} /></div>
+          <p>Aún no hay presupuestos en este periodo.</p>
+        </div>
+      )}
+
+      {list.map(b => {
         const avail = b.max - b.spent;
         const pct = Math.round(b.spent / b.max * 100);
         const isOpen = open === b.id;
@@ -94,7 +103,7 @@ function Budgets({ dark, onAdd }) {
                   ))}
                 </div>
                 <div className="rowflex gap8 fs13 t-muted fw7" style={{ marginBottom: 14 }}>
-                  <Icon name="cal" size={16} sw={2} /> Periodo: <span className="fw8" style={{ color: "var(--text)" }}>4 – 30 jun 2026</span>
+                  <Icon name="cal" size={16} sw={2} /> Periodo: <span className="fw8" style={{ color: "var(--text)" }}>{fmtRange(period)}</span>
                 </div>
                 <div className="stack" style={{ gap: 4 }}>
                   <button className="btn btn-soft btn-block"><Icon name="edit" size={17} sw={2.2} /> Editar</button>

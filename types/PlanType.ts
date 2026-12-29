@@ -1,8 +1,3 @@
-import { BudgetPeriodType } from '@/types/BudgetType';
-
-/** Cadences the plan wizard offers (a subset of the budget periods). */
-export type PlanPeriodType = Extract<BudgetPeriodType, 'monthly' | 'biweekly' | 'weekly'>;
-
 /** How the split step displays each row: as an amount or as a share of the income. */
 export type PlanSplitMode = 'amt' | 'pct';
 

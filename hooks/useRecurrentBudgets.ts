@@ -32,15 +32,21 @@ export function useRecurrentBudgets() {
     setState((s) => ({ ...s, fieldErrors: null, error: null }));
   }, []);
 
-  /** Fetches all recurrent budgets. */
-  const fetchRecurrentBudgets = useCallback(async () => {
+  /**
+   * Fetches all recurrent budgets.
+   *
+   * @returns The fetched list, empty on failure
+   */
+  const fetchRecurrentBudgets = useCallback(async (): Promise<RecurrentBudgetType[]> => {
     setState((s) => ({ ...s, loading: true, error: null, fieldErrors: null }));
     try {
       const recurrentBudgets = (await recurrentBudgetService.getAll()).sort(byName);
       setState({ recurrentBudgets, loading: false, error: null, fieldErrors: null });
+      return recurrentBudgets;
     } catch (err) {
       console.error(err);
       setState((s) => ({ ...s, loading: false, error: err as AppError }));
+      return [];
     }
   }, []);
 

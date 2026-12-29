@@ -1,1 +1,5 @@
-<resources/>
+<resources>
+  <color name="splash_gradient_start">#6741CA</color>
+  <color name="splash_gradient_end">#6022A2</color>
+  <color name="splash_system_background">#582AA3</color>
+</resources>

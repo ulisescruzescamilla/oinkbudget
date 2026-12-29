@@ -2,6 +2,9 @@ import { render, screen, fireEvent } from '@testing-library/react-native';
 import { PlanSplitStep, type PlanSplitStepProps } from './PlanSplitStep';
 import type { RecurrentBudgetType } from '@/types/RecurrentBudgetType';
 
+// The slider's gestures need a native root view, which these tests don't mount.
+jest.mock('@/components/ui/Slider', () => ({ Slider: () => null }));
+
 const recurrentBudgets: RecurrentBudgetType[] = [
   { id: 1, name: 'Renta', icon_code: 'house', color: '#111111' },
   { id: 2, name: 'Ahorro', icon_code: 'piggy', color: '#222222' },
@@ -59,13 +62,28 @@ describe('PlanSplitStep', () => {
     expect(screen.queryByText('Agregar presupuesto recurrente')).toBeNull();
   });
 
-  it('offers a retry when no recurrent budgets could be loaded', async () => {
+  it('offers a retry with the reason when the recurrent budgets could not be loaded', async () => {
     const onRetryRecurrentBudgets = jest.fn();
-    await render(<PlanSplitStep {...props({ rows: [], recurrentBudgets: [], onRetryRecurrentBudgets })} />);
+    await render(
+      <PlanSplitStep
+        {...props({ rows: [], recurrentBudgets: [], recurrentBudgetsError: 'Network Error', onRetryRecurrentBudgets })}
+      />
+    );
 
-    expect(screen.getByText('No se pudieron cargar los presupuestos recurrentes.')).toBeTruthy();
+    expect(screen.getByText('Network Error')).toBeTruthy();
     await fireEvent.press(screen.getByText('Reintentar'));
     expect(onRetryRecurrentBudgets).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells loading apart from having no recurrent budgets', async () => {
+    const view = await render(
+      <PlanSplitStep {...props({ rows: [], recurrentBudgets: [], loadingRecurrentBudgets: true })} />
+    );
+    expect(screen.getByText('Cargando presupuestos recurrentes…')).toBeTruthy();
+
+    await view.rerender(<PlanSplitStep {...props({ rows: [], recurrentBudgets: [] })} />);
+    expect(screen.getByText(/^Aún no tienes presupuestos recurrentes/)).toBeTruthy();
+    expect(screen.queryByText('Reintentar')).toBeNull();
   });
 
   it('removes a row and triggers the template actions', async () => {

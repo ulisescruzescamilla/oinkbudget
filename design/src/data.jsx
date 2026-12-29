@@ -64,6 +64,16 @@ const ACCOUNTS = [
   { id: "a4", name: "Ahorros",  type: "Inversión", icon: "piggy",  balance: 4500.00, hue: 158, hidden: false },
 ];
 
+/* budget periods — every budget belongs to one. Exactly one has is_active. */
+const BUDGET_PERIODS = [
+  { id: "p1", start_date: "2026-04-04", end_date: "2026-05-03", is_active: false },
+  { id: "p2", start_date: "2026-05-04", end_date: "2026-06-03", is_active: false },
+  { id: "p3", start_date: "2026-06-04", end_date: "2026-06-30", is_active: true },
+];
+try { const s = JSON.parse(localStorage.getItem("oink.periods.v1"));
+  if (Array.isArray(s) && s.length && s.filter(p => p.is_active).length === 1 && s.every(p => p.id && p.start_date && p.end_date)) BUDGET_PERIODS.splice(0, BUDGET_PERIODS.length, ...s);
+} catch (e) {}
+
 const BUDGETS = [
   { id: "b1", name: "Mercado",      cat: "Mercado",      max: 5000, spent: 3240 },
   { id: "b2", name: "Renta",        cat: "Renta",        max: 6000, spent: 6000 },
@@ -71,7 +81,20 @@ const BUDGETS = [
   { id: "b4", name: "Transporte",   cat: "Transporte",   max: 1200, spent: 640  },
   { id: "b5", name: "Ahorro",       cat: "Ahorro",       max: 3000, spent: 3000 },
   { id: "b6", name: "Ocio",         cat: "Ocio",         max: 800,  spent: 520  },
+  /* previous periods */
+  { id: "b7",  name: "Mercado",      cat: "Mercado",      max: 4800, spent: 4610 },
+  { id: "b8",  name: "Renta",        cat: "Renta",        max: 6000, spent: 6000 },
+  { id: "b9",  name: "Restaurantes", cat: "Restaurantes", max: 1500, spent: 1720 },
+  { id: "b10", name: "Transporte",   cat: "Transporte",   max: 1200, spent: 1090 },
+  { id: "b11", name: "Ahorro",       cat: "Ahorro",       max: 3000, spent: 3000 },
+  { id: "b12", name: "Mercado",      cat: "Mercado",      max: 4500, spent: 4380 },
+  { id: "b13", name: "Renta",        cat: "Renta",        max: 6000, spent: 6000 },
+  { id: "b14", name: "Ocio",         cat: "Ocio",         max: 700,  spent: 640  },
+  { id: "b15", name: "Ahorro",       cat: "Ahorro",       max: 2500, spent: 2500 },
 ];
+const BUDGET_PERIOD = { b1: "p3", b2: "p3", b3: "p3", b4: "p3", b5: "p3", b6: "p3",
+  b7: "p2", b8: "p2", b9: "p2", b10: "p2", b11: "p2", b12: "p1", b13: "p1", b14: "p1", b15: "p1" };
+BUDGETS.forEach(b => { b.period_id = BUDGET_PERIOD[b.id]; });
 
 /* transactions — grouped chronologically (newest first) */
 const TX = [
@@ -159,5 +182,5 @@ const dailyLimit = 782.81;    // límite total de presupuestos (per day)
 Object.assign(window, {
   fmt, fmt0, CATS, catColor, catSoft, catSoftDk, catIcon, catHue, catsByKind, catUsage, upsertCat, deleteCat, useCatsVersion,
   TXCATS, txCat, txCatsByKind, txCatUsage, txCatDefault, upsertTxCat, deleteTxCat, useTxCatsVersion,
-  ACCOUNTS, BUDGETS, TX, DAY_LABELS, TREND, todaySpent, dailyLimit
+  ACCOUNTS, BUDGET_PERIODS, BUDGETS, TX, DAY_LABELS, TREND, todaySpent, dailyLimit
 });

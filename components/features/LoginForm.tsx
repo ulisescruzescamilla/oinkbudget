@@ -4,13 +4,13 @@
  */
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
-import { Button, cn, Icon, Input, Text } from '@/components/ui';
+import { Button, cn, Icon, Input, Switch, Text } from '@/components/ui';
 import type { LoginPayload } from '@/types/AuthType';
 import { AppError, FieldErrors, getFieldError } from '@/utils/errorHandler';
 import { useTheme } from '@/styles/useTheme';
 
 export interface LoginFormProps {
-  onSubmit: (payload: LoginPayload) => void;
+  onSubmit: (payload: LoginPayload, keepSession: boolean) => void;
   /** Whether a login request is in flight. */
   loading: boolean;
   /** The last failed login, if any. */
@@ -46,6 +46,7 @@ export function LoginForm({ onSubmit, loading, error, fieldErrors, onEdit }: Log
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
+  const [keep, setKeep] = useState(true);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
@@ -61,7 +62,7 @@ export function LoginForm({ onSubmit, loading, error, fieldErrors, onEdit }: Log
     setErrors(next);
     onEdit();
     if (next.email || next.password) return;
-    onSubmit({ email: email.trim(), password });
+    onSubmit({ email: email.trim(), password }, keep);
   };
 
   return (
@@ -119,6 +120,16 @@ export function LoginForm({ onSubmit, loading, error, fieldErrors, onEdit }: Log
           </Pressable>
         </View>
         <FieldError message={passwordError} />
+      </View>
+
+      <View className="flex-row items-center gap-3">
+        <View className="min-w-0 flex-1">
+          <Text className="font-strong text-sm text-text">Mantener sesión iniciada</Text>
+          <Text className="mt-0.5 font-strong text-xs leading-[16px] text-muted">
+            Si la desactivas, te pediremos entrar de nuevo al abrir la app. Sin conexión entras directo.
+          </Text>
+        </View>
+        <Switch value={keep} onValueChange={setKeep} accessibilityLabel="Mantener sesión iniciada" />
       </View>
 
       {formError ? (

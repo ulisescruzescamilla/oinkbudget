@@ -2,7 +2,7 @@
   "expo": {
     "name": "Oink Budget",
     "slug": "oinkbudget",
-    "version": "1.0.15",
+    "version": "1.0.17",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "starterkitexpo",
@@ -28,14 +28,6 @@
       "expo-router",
       "expo-web-browser",
       "expo-font",
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/splash-icon.png",
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
-        }
-      ],
       [
         "expo-sqlite",
         {

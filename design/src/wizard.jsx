@@ -9,12 +9,12 @@ const WZ_TWEAKS = /*EDITMODE-BEGIN*/{
 }/*EDITMODE-END*/;
 
 const WZ_STEPS = [
-  { key: "periodo",  title: "¿Cada cuánto planeas?", sub: "Elige el periodo de tu plan de presupuesto." },
-  { key: "cuentas",  title: "¿Qué cuentas incluyes?", sub: "Selecciona el dinero que entra en este plan." },
+  { key: "periodo",  title: "¿Para qué periodo es tu plan?", sub: "Elige un periodo existente o crea uno nuevo." },
   { key: "ingreso",  title: "¿Cuánto ingresa?",       sub: "Captura el ingreso que vas a repartir." },
   { key: "reparto",  title: "Reparte tu ingreso",     sub: "Asigna un monto o porcentaje a cada presupuesto recurrente." },
 ];
-const LS_KEY = "oink_wizard_v1";
+const LS_KEY = "oink_wizard_v2";
+const ALL_ACCS = () => Object.fromEntries(ACCOUNTS.map(a => [a.id, true]));
 
 function loadState() {
   try {
@@ -24,11 +24,15 @@ function loadState() {
   return null;
 }
 
+const defaultPeriodId = () => (BUDGET_PERIODS.find(p => p.is_active) || BUDGET_PERIODS[0]).id;
+
 function Wizard({ dark }) {
   const saved = loadState();
+  usePeriodsVersion();
+  const [periodForm, setPeriodForm] = useStateWz(null);
   const [step, setStep]     = useStateWz(saved?.step ?? 0);
-  const [period, setPeriod] = useStateWz(saved?.period ?? "mensual");
-  const [accSel, setAccSel] = useStateWz(saved?.accSel ?? { a1: true, a2: true, a3: false, a4: true });
+  const [period, setPeriod] = useStateWz(() => BUDGET_PERIODS.some(p => p.id === saved?.period) ? saved.period : defaultPeriodId());
+  const [accSel, setAccSel] = useStateWz(saved?.accSel ?? ALL_ACCS());
   const [income, setIncome] = useStateWz(saved?.income ?? 0);
   const [incAcc, setIncAcc] = useStateWz(saved?.incAcc ?? null);
   const [mode, setMode]     = useStateWz(saved?.mode ?? "amt");
@@ -65,7 +69,7 @@ function Wizard({ dark }) {
       const tx = { id: "tw" + Date.now(), desc: "Ingreso del plan", cat: "Ingreso", tcat: txCatsByKind("income")[0].id, acct: incAccObj.name, amt: income, day: "Hoy", time: "Ahora" };
       try { localStorage.setItem("oink.wizard.income-tx", JSON.stringify(tx)); } catch (e) {}
     }
-    setStep(4);
+    setStep(3);
   };
 
   /* reparto ops */
@@ -84,24 +88,23 @@ function Wizard({ dark }) {
 
   /* seed reparto with the suggested split the first time we arrive */
   useEffectWz(() => {
-    if (step === 3 && rows.length === 0 && income > 0) {
+    if (step === 2 && rows.length === 0 && income > 0) {
       setRows(PLAN_TEMPLATE.map((p, i) => ({ id: "pb" + i, cat: p.cat, amt: Math.round(p.w / 100 * income) })));
     }
   }, [step]);
 
   const restart = () => {
-    setStep(0); setPeriod("mensual"); setAccSel({ a1: true, a2: true, a3: false, a4: true });
+    setStep(0); setPeriod(defaultPeriodId()); setAccSel(ALL_ACCS());
     setIncome(0); setIncAcc(null); setMode("amt"); setRows([]); setNewAccs([]);
   };
 
   /* gating */
   const canNext = step === 0 ? true
-    : step === 1 ? accCount > 0
-    : step === 2 ? income > 0 && !!incAcc
+    : step === 1 ? income > 0 && !!incAcc
     : true;
 
   const meta = WZ_STEPS[step];
-  const isDone = step === 4;
+  const isDone = step === 3;
 
   /* ---------- congrats ---------- */
   if (isDone) {
@@ -131,7 +134,7 @@ function Wizard({ dark }) {
           <p className="sub">Repartiste <b className="money" style={{ color: "var(--text)" }}>{fmt0(allocated)}</b> en {rows.filter(r => r.amt > 0).length} presupuestos recurrentes. Empecemos a cuidar tu dinero.</p>
 
           <div className="plan-recap">
-            <div className="recap-cell"><div className="k">Periodo</div><div className="v"><Icon name={PERIODS[period].icon} size={17} sw={2.2} style={{ color: "var(--primary)" }} /> {PERIODS[period].label}</div></div>
+            <div className="recap-cell"><div className="k">Periodo</div><div className="v"><Icon name="cal" size={17} sw={2.2} style={{ color: "var(--primary)" }} /> <span className="money">{fmtRange(BUDGET_PERIODS.find(p => p.id === period) || BUDGET_PERIODS[0])}</span></div></div>
             <div className="recap-cell"><div className="k">Ingreso{incAccObj ? " · " + incAccObj.name : ""}</div><div className="v money">{fmt0(income)}</div></div>
             <div className="recap-cell"><div className="k">Presupuestos</div><div className="v">{rows.filter(r => r.amt > 0).length}</div></div>
             <div className="recap-cell"><div className="k">Ahorro</div><div className="v money" style={{ color: "var(--income)" }}>{pctSave + "%"}</div></div>
@@ -149,7 +152,7 @@ function Wizard({ dark }) {
   }
 
   /* ---------- working steps ---------- */
-  const ctaLabel = step === 3
+  const ctaLabel = step === 2
     ? (remaining > 0 ? `Crear plan · queda ${fmt0(remaining)}` : "Crear mi plan")
     : "Continuar";
 
@@ -175,10 +178,9 @@ function Wizard({ dark }) {
 
       <div className="wiz-body" key={step}>
         <div className="screen-anim">
-          {step === 0 && <StepPeriodo period={period} setPeriod={setPeriod} />}
-          {step === 1 && <StepCuentas accounts={accounts} accSel={accSel} toggleAcc={toggleAcc} addAccount={addAccount} dark={dark} />}
-          {step === 2 && <StepIngreso income={income} setIncome={setIncome} period={period} accTotal={accTotal} accounts={accounts} accSel={accSel} incAcc={incAcc} setIncAcc={setIncAcc} dark={dark} />}
-          {step === 3 && <StepReparto income={income} rows={rows} setRowAmt={setRowAmt} removeRow={removeRow}
+          {step === 0 && <StepPeriodo period={period} setPeriod={setPeriod} onNew={() => setPeriodForm({ key: Date.now() })} />}
+          {step === 1 && <StepIngreso income={income} setIncome={setIncome} period={period} accTotal={accTotal} accounts={accounts} accSel={accSel} incAcc={incAcc} setIncAcc={setIncAcc} dark={dark} />}
+          {step === 2 && <StepReparto income={income} rows={rows} setRowAmt={setRowAmt} removeRow={removeRow}
             addRow={addRow} mode={mode} setMode={setMode} allocated={allocated} remaining={remaining}
             applyTemplate={applyTemplate} dark={dark} />}
         </div>
@@ -188,13 +190,17 @@ function Wizard({ dark }) {
         <div className="wiz-cta">
           <button className="btn btn-primary btn-block btn-lg" disabled={!canNext}
             style={{ opacity: canNext ? 1 : .5 }}
-            onClick={() => step === 3 ? finish() : setStep(s => Math.min(4, s + 1))}>
+            onClick={() => step === 2 ? finish() : setStep(s => Math.min(3, s + 1))}>
             {ctaLabel}
-            {step < 3 && <Icon name="arrowright" size={20} sw={2.4} />}
-            {step === 3 && <Icon name="check" size={20} sw={2.6} />}
+            {step < 2 && <Icon name="arrowright" size={20} sw={2.4} />}
+            {step === 2 && <Icon name="check" size={20} sw={2.6} />}
           </button>
         </div>
       </div>
+
+      <Sheet open={!!periodForm} onClose={() => setPeriodForm(null)} title="Nuevo periodo">
+        {periodForm && <PeriodForm key={periodForm.key} onClose={() => setPeriodForm(null)} onSaved={setPeriod} />}
+      </Sheet>
     </React.Fragment>
   );
 }

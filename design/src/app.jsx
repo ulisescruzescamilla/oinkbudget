@@ -15,6 +15,7 @@ const SCREENS = {
   accounts: { eyebrow: "Tu dinero",     title: "Cuentas" },
   add:      { eyebrow: "Registrar",     title: "Nuevo movimiento" },
   categories: { eyebrow: "Organiza",    title: "Presupuestos recurrentes" },
+  periods:  { eyebrow: "Organiza",      title: "Periodos" },
   txcats:   { eyebrow: "Organiza",      title: "Categorías" },
 };
 
@@ -22,9 +23,12 @@ function App() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   const [auth, setAuth] = useState("splash"); // splash -> login -> app
   const [screen, setScreen] = useState("home");
+  const [periodId, setPeriodId] = useState(() => (BUDGET_PERIODS.find(p => p.is_active) || BUDGET_PERIODS[0]).id);
+  const [periodSheet, setPeriodSheet] = useState(false);
+  const period = BUDGET_PERIODS.find(p => p.id === periodId) || BUDGET_PERIODS.find(p => p.is_active) || BUDGET_PERIODS[0];
   const [addMode, setAddMode] = useState("expense");
   const [prevScreen, setPrevScreen] = useState("home");
-  const isSub = screen === "add" || screen === "categories" || screen === "txcats";
+  const isSub = screen === "add" || screen === "categories" || screen === "txcats" || screen === "periods";
   const openSub = (s) => { if (!isSub) setPrevScreen(screen); setScreen(s); };
   const openAdd = (m) => { setAddMode(m || "expense"); openSub("add"); };
   const closeAdd = () => setScreen(prevScreen);
@@ -32,6 +36,8 @@ function App() {
   const openCatForm = (opts) => setCatForm({ id: Date.now(), ...opts });
   const onNewCat = (kind, onSaved) => openCatForm({ kind, onSaved });
   useCatsVersion();
+  usePeriodsVersion();
+  const [periodForm, setPeriodForm] = useState(null);
   useTxCatsVersion();
   const [txCatForm, setTxCatForm] = useState(null);
   const [txCatKind, setTxCatKind] = useState("expense");
@@ -41,6 +47,7 @@ function App() {
   const isDark = t.theme === "dark";
   const MENU_ITEMS = [
     { id: "categories", icon: "tag", label: "Presupuestos recurrentes", sub: "Crea, edita y elimina tus presupuestos recurrentes", onClick: () => { setMenu(false); openSub("categories"); } },
+    { id: "periods", icon: "cal", label: "Periodos", sub: "Crea, edita y elimina los periodos de tus presupuestos", onClick: () => { setMenu(false); openSub("periods"); } },
     { id: "txcats", icon: "filter", label: "Categorías", sub: "Clasifica tus ingresos y gastos", onClick: () => { setMenu(false); openSub("txcats"); } },
     { id: "theme", icon: isDark ? "sun" : "moon", label: "Modo oscuro", toggle: isDark, onClick: () => setTweak("theme", isDark ? "light" : "dark") },
     { id: "logout", icon: "logout", label: "Cerrar sesión", onClick: () => { setMenu(false); setAuth("login"); } },
@@ -74,7 +81,7 @@ function App() {
         <div className="phone" style={{ fontFamily: fontStack }}>
 
           {auth === "splash" && <Splash onDone={() => setAuth("login")} />}
-          {auth === "login" && <Login onLogin={() => { setScreen("home"); setAuth("app"); }} />}
+          {auth === "login" && <><Login onLogin={() => { setScreen("home"); setAuth("app"); }} /><SuccessHost /></>}
 
           {auth === "app" && <>
           {/* status bar */}
@@ -109,23 +116,24 @@ function App() {
 
           {/* screen */}
           <div className="screen" key={screen}>
-            {screen === "home" && <Dashboard dark={dark} onAdd={openAdd} onNav={setScreen} />}
+            {screen === "home" && <Dashboard dark={dark} onAdd={openAdd} onNav={setScreen} period={period} onPeriod={() => setPeriodSheet(true)} />}
             {screen === "add" && <QuickAdd mode={addMode} dark={dark} onClose={closeAdd} onSave={() => {}} onNewTxCat={onNewTxCat} />}
             {screen === "txcats" && <TxCategories dark={dark} kind={txCatKind} setKind={setTxCatKind} onEdit={(id) => openTxCatForm({ editId: id })} />}
             {screen === "categories" && <Categories dark={dark} onEdit={(c) => openCatForm({ editName: c })} />}
-            {screen === "tx" && <Transactions dark={dark} />}
-            {screen === "budgets" && <Budgets dark={dark} onAdd={() => setNewBudget(true)} />}
+            {screen === "periods" && <Periods onEdit={(id) => setPeriodForm({ key: Date.now(), editId: id })} />}
+            {screen === "tx" && <Transactions dark={dark} period={period} onPeriod={() => setPeriodSheet(true)} />}
+            {screen === "budgets" && <Budgets dark={dark} onAdd={() => setNewBudget(true)} period={period} onPeriod={() => setPeriodSheet(true)} />}
             {screen === "accounts" && <Accounts dark={dark} onAdd={() => setNewAccount(true)} />}
           </div>
 
           {/* bottom dock: contextual CTA + tab bar */}
           <div className="dock">
-            {(screen === "budgets" || screen === "accounts" || screen === "categories" || screen === "txcats") && (
+            {(screen === "budgets" || screen === "accounts" || screen === "categories" || screen === "txcats" || screen === "periods") && (
               <div className="screen-cta">
                 <button className="btn btn-primary btn-block btn-lg"
-                  onClick={() => screen === "budgets" ? setNewBudget(true) : screen === "accounts" ? setNewAccount(true) : screen === "txcats" ? openTxCatForm({ kind: txCatKind, onSaved: () => {} }) : openCatForm({ kind: "expense" })}>
+                  onClick={() => screen === "periods" ? setPeriodForm({ key: Date.now() }) : screen === "budgets" ? setNewBudget(true) : screen === "accounts" ? setNewAccount(true) : screen === "txcats" ? openTxCatForm({ kind: txCatKind, onSaved: () => {} }) : openCatForm({ kind: "expense" })}>
                   <Icon name="plus" size={20} sw={2.6} />
-                  {screen === "budgets" ? "Agregar presupuesto" : screen === "accounts" ? "Crear cuenta" : screen === "txcats" ? "Nueva categoría" : "Nuevo presupuesto recurrente"}
+                  {screen === "periods" ? "Nuevo periodo" : screen === "budgets" ? "Agregar presupuesto" : screen === "accounts" ? "Crear cuenta" : screen === "txcats" ? "Nueva categoría" : "Nuevo presupuesto recurrente"}
                 </button>
               </div>
             )}
@@ -142,7 +150,13 @@ function App() {
 
           {/* new budget */}
           <Sheet open={newBudget} onClose={() => setNewBudget(false)} title="Nuevo presupuesto">
-            <NewBudgetForm dark={dark} onClose={() => setNewBudget(false)} onNewCat={onNewCat} />
+            <NewBudgetForm dark={dark} budgetPeriod={period} onClose={() => setNewBudget(false)} onNewCat={onNewCat} />
+          </Sheet>
+
+          <PeriodSheet open={periodSheet} onClose={() => setPeriodSheet(false)} periodId={period.id} onPick={setPeriodId} onManage={() => openSub("periods")} />
+
+          <Sheet open={!!periodForm} onClose={() => setPeriodForm(null)} title={periodForm && periodForm.editId ? "Editar periodo" : "Nuevo periodo"}>
+            {periodForm && <PeriodForm key={periodForm.key} editId={periodForm.editId} onClose={() => setPeriodForm(null)} />}
           </Sheet>
 
           {/* new account */}
@@ -230,9 +244,9 @@ function SideMenu({ open, onClose, items }) {
 }
 
 /* --- minimal create forms --- */
-function NewBudgetForm({ onClose, dark, onNewCat }) {
+function NewBudgetForm({ onClose, dark, onNewCat, budgetPeriod }) {
   const INCOME = 20000;
-  const allocated = BUDGETS.reduce((s, b) => s + b.max, 0);
+  const allocated = periodBudgets(budgetPeriod).reduce((s, b) => s + b.max, 0);
   const available = Math.max(0, INCOME - allocated);
   const [name, setName] = useState("");
   const [amt, setAmt] = useState(0);
@@ -260,6 +274,7 @@ function NewBudgetForm({ onClose, dark, onNewCat }) {
         <BudgetRow solo editable cat={cat} label={name.trim() || cat} amt={amt} base={available} mode={mode} dark={dark} onChange={setAmt} />
         <span className="fs12 t-muted fw7" style={{ padding: "0 2px" }}>Disponible sin asignar: <b className="money" style={{ color: "var(--text)" }}>{fmt0(available - amt)}</b> de tu ingreso de {fmt0(INCOME)}</span>
       </div>
+      <div className="rowflex gap8 fs13 t-muted fw7"><Icon name="cal" size={16} sw={2}/> Se agregará al periodo <b className="money" style={{color:"var(--text)"}}>{fmtRange(budgetPeriod)}</b></div>
       <div className="switch-row">
         <div className="sw-ic"><Icon name="repeat" size={19} sw={2.2} /></div>
         <div className="sw-txt">

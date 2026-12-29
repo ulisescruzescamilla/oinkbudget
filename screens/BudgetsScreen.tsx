@@ -6,15 +6,20 @@ import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { askConfirm, Button, Card, CardHeader, Pill, Sheet, Text } from '@/components/ui';
-import { AllocationBar, BudgetAccordionCard, EmptyState, NewBudgetForm, notifySuccess } from '@/components/features';
+import { AllocationBar, BudgetAccordionCard, EmptyState, NewBudgetForm, notifySuccess, PeriodSelector } from '@/components/features';
 import { ScreenLayout } from '@/navigation/ScreenLayout';
 import { useBudgets } from '@/hooks/useBudgets';
+import { usePeriods } from '@/hooks/usePeriods';
+import { usePeriodCounts } from '@/hooks/usePeriodCounts';
+import { useSyncStatus } from '@/hooks/useSyncStatus';
 import { BudgetType } from '@/types/BudgetType';
 import { cashFormat } from '@/utils/formatting';
+import { periodStatus } from '@/utils/periods';
 
 /** Presupuestos tab. */
 export function BudgetsScreen() {
   const router = useRouter();
+  const { periods, selected, select, refresh: refreshPeriods } = usePeriods();
   const {
     budgets,
     loading,
@@ -25,21 +30,35 @@ export function BudgetsScreen() {
     createBudget,
     updateBudget,
     removeBudget,
-  } = useBudgets();
+  } = useBudgets(selected?.id ?? null);
 
   const [openId, setOpenId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<BudgetType | null>(null);
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
+  useFocusEffect(useCallback(() => { refreshPeriods(); }, [refreshPeriods]));
+
+  const counts = usePeriodCounts(budgets);
+  // The plan wizard only works against the API, so it can't be opened offline.
+  const { isOnline } = useSyncStatus();
+
+  const refreshAll = () => { refreshPeriods(); refresh(); };
 
   const openCreate = () => { setEditing(null); clearFieldErrors(); setFormOpen(true); };
   const openEdit = (b: BudgetType) => { setEditing(b); clearFieldErrors(); setFormOpen(true); };
   const closeForm = () => { setFormOpen(false); clearFieldErrors(); };
 
+  /** Period a new budget goes to: the selected one, or the active one when none is selected. */
+  const targetPeriod = selected ?? periods.find((p) => p.is_active) ?? null;
+
   /** Saves the form's budget and confirms the change. */
   const saveBudget = async (b: BudgetType) => {
-    const saved = await (editing ? updateBudget(b) : createBudget(b));
+    // An edited budget keeps its period; a new one goes to the selected period,
+    // or to the active one while "Todos los periodos" is selected.
+    const saved = await (editing
+      ? updateBudget({ ...b, period_id: editing.period_id })
+      : createBudget({ ...b, period_id: targetPeriod?.id ?? null }));
     if (saved) {
       notifySuccess({
         title: editing ? 'Presupuesto actualizado' : 'Presupuesto creado',
@@ -70,15 +89,20 @@ export function BudgetsScreen() {
       eyebrow="Plan mensual"
       title="Presupuestos"
       refreshing={loading}
-      onRefresh={refresh}
+      onRefresh={refreshAll}
       footer={
         <Button icon="plus" block size="lg" variant='primary' onPress={openCreate}>
           Agregar presupuesto
         </Button>
       }
     >
+      <PeriodSelector periods={periods} value={selected} onChange={select} counts={counts} onManage={() => router.push('/periods')} />
+
       <Card>
-        <CardHeader title="Cómo divides tu ingreso" right={<Pill tone="primary">Este mes</Pill>} />
+        <CardHeader
+          title="Cómo divides tu ingreso"
+          right={selected ? <Pill tone={periodStatus(selected, periods).tone}>{periodStatus(selected, periods).label}</Pill> : undefined}
+        />
         {budgets.length > 0 ? (
           <AllocationBar budgets={budgets} />
         ) : (
@@ -88,18 +112,25 @@ export function BudgetsScreen() {
         )}
       </Card>
 
-      <Button variant="soft" icon="bolt" block size="lg" onPress={() => router.push('/plan-wizard')}>
+      <Button variant="soft" icon="bolt" block size="lg" disabled={!isOnline} onPress={() => router.push('/plan-wizard')}>
         Armar mi plan con el asistente
       </Button>
 
       <View className="flex-row items-center justify-between px-1 pt-1">
         <Text className="font-display text-[14.5px] text-muted">Tus presupuestos</Text>
-        <Text className="text-[12px] font-strong text-faint">{budgets.length} activos</Text>
+        <Text className="text-[12px] font-strong text-faint">{budgets.length} {budgets.length === 1 ? 'presupuesto' : 'presupuestos'}</Text>
       </View>
 
       {budgets.length === 0 ? (
         <Card>
-          <EmptyState icon="chart" message="Crea tu primer presupuesto para controlar tus gastos." />
+          <EmptyState
+            icon="chart"
+            message={
+              selected
+                ? 'Aún no hay presupuestos en este periodo.'
+                : 'Crea tu primer presupuesto para controlar tus gastos.'
+            }
+          />
         </Card>
       ) : (
         budgets.map((b) => (
@@ -122,6 +153,7 @@ export function BudgetsScreen() {
           fieldErrors={fieldErrors}
           loading={loading}
           allocatedPercentage={allocatedPercentage}
+          targetPeriod={targetPeriod}
         />
       </Sheet>
     </ScreenLayout>

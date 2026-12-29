@@ -38,6 +38,13 @@ export function AppBar({ eyebrow, title, onBack }: AppBarProps) {
       onPress: () => { setMenu(false); router.push('/recurrent-budgets'); },
     },
     {
+      id: 'periods',
+      icon: 'cal',
+      label: 'Periodos',
+      sub: 'Crea, edita y elimina los periodos de tus presupuestos',
+      onPress: () => { setMenu(false); router.push('/periods'); },
+    },
+    {
       id: 'categories',
       icon: 'filter',
       label: 'Categorías',

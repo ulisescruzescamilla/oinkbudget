@@ -2,7 +2,8 @@
  * NewBudgetForm — create/edit a budget. Ported from `NewBudgetForm` in
  * `design/src/app.jsx`. The user picks a category first (the name defaults to
  * it), then sets the limit as an amount or as a share of their income. The
- * period defaults to the current calendar month.
+ * budget is created in the given period (`targetPeriod`), taking its dates;
+ * without one it defaults to the current calendar month.
  */
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -13,7 +14,8 @@ import { PlanSplitMode } from '@/types/PlanType';
 import { FieldErrors, getFieldError } from '@/utils/errorHandler';
 import { useCategories } from '@/hooks/useCategories';
 import { useTheme } from '@/styles/useTheme';
-import { cashFormatRounded, periodRange } from '@/utils/formatting';
+import { cashFormatRounded, formatPeriod, periodRange } from '@/utils/formatting';
+import type { PeriodType } from '@/types/PeriodType';
 import type { IconName } from '@/components/ui';
 
 /** Selectable recurrence cadences for a recurrent budget. */
@@ -37,6 +39,8 @@ export interface NewBudgetFormProps {
   loading?: boolean;
   /** Share of the income (0–100) already assigned across all budgets, including `budget`. */
   allocatedPercentage?: number;
+  /** Period a new budget is added to: it sets the budget's `period_id` and dates. Ignored when editing. */
+  targetPeriod?: PeriodType | null;
 }
 
 /** Keeps a percentage in 0–`max`, as a whole number. */
@@ -50,6 +54,7 @@ export function NewBudgetForm({
   fieldErrors,
   loading,
   allocatedPercentage = 0,
+  targetPeriod,
 }: NewBudgetFormProps) {
   const t = useTheme();
   const { categories } = useCategories();
@@ -84,7 +89,9 @@ export function NewBudgetForm({
   const limitError = getFieldError(fieldErrors ?? undefined, isPercent ? 'percentage_value' : 'max_limit');
 
   const submit = async () => {
-    const { start, end } = periodRange('monthly');
+    const month = periodRange('monthly');
+    const start = !budget && targetPeriod ? targetPeriod.start_date : month.start;
+    const end = !budget && targetPeriod ? targetPeriod.end_date : month.end;
     const result = await onSubmit({
       id: budget?.id ?? null,
       name: name.trim() || category?.name || '',
@@ -96,6 +103,7 @@ export function NewBudgetForm({
       is_recurrent: isRecurrent,
       period,
       category_id: categoryId,
+      ...(!budget && targetPeriod ? { period_id: targetPeriod.id } : {}),
     });
     if (result) onDone();
   };
@@ -169,6 +177,18 @@ export function NewBudgetForm({
             <Text className="font-strong text-text">{availablePercent - (isPercent ? percent : 0)}%</Text> de tu ingreso
           </Text>
         </View>
+
+        {!budget && targetPeriod ? (
+          <View className="flex-row items-center gap-2">
+            <Icon name="cal" size={16} strokeWidth={2} color={t.muted} />
+            <Text className="flex-1 text-[13px] font-semi text-muted">
+              Se agregará al periodo{' '}
+              <Text className="font-strong text-text">
+                {formatPeriod(targetPeriod.start_date, targetPeriod.end_date)}
+              </Text>
+            </Text>
+          </View>
+        ) : null}
 
         <View className="flex-row items-center justify-between rounded-inner border border-border-2 bg-card px-3.5 py-3">
           <View className="flex-1 gap-0.5 pr-3">
