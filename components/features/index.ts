@@ -15,7 +15,6 @@ export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ManageTxSheet, type ManageTxSheetProps } from './ManageTxSheet';
 export { NewAccountForm, type NewAccountFormProps } from './NewAccountForm';
 export { NewBudgetForm, type NewBudgetFormProps } from './NewBudgetForm';
-export { PlanAccountsStep, type PlanAccountsStepProps } from './PlanAccountsStep';
 export { PlanCongrats, type PlanCongratsProps } from './PlanCongrats';
 export { PlanIncomeStep, type PlanIncomeStepProps } from './PlanIncomeStep';
 export { PlanPeriodStep, type PlanPeriodStepProps } from './PlanPeriodStep';
