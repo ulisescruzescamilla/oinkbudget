@@ -1,28 +1,5 @@
-import type { IconName } from '@/components/ui/Icon';
 import { RecurrentBudgetType } from '@/types/RecurrentBudgetType';
-import { PlanPeriodType, PlanRowType } from '@/types/PlanType';
-
-/** Presentation of one selectable plan period. */
-export interface PlanPeriodOption {
-  value: PlanPeriodType;
-  label: string;
-  /** One-line description shown under the label. */
-  sub: string;
-  icon: IconName;
-  /** Caption for the income captured for this period. */
-  incomeLabel: string;
-}
-
-/** Periods offered by the plan wizard, in display order. */
-export const PLAN_PERIODS: PlanPeriodOption[] = [
-  { value: 'monthly', label: 'Mensual', sub: 'Un plan cada mes', icon: 'cal', incomeLabel: 'Ingreso mensual' },
-  { value: 'biweekly', label: 'Quincenal', sub: 'Cada dos semanas', icon: 'swap', incomeLabel: 'Ingreso quincenal' },
-  { value: 'weekly', label: 'Semanal', sub: 'Un plan cada semana', icon: 'bolt', incomeLabel: 'Ingreso semanal' },
-];
-
-/** Returns the presentation of a plan period. */
-export const getPlanPeriod = (value: PlanPeriodType): PlanPeriodOption =>
-  PLAN_PERIODS.find((p) => p.value === value) ?? PLAN_PERIODS[0];
+import { PlanRowType } from '@/types/PlanType';
 
 /** Largest income the wizard accepts. */
 export const MAX_PLAN_INCOME = 99_999_999;
