@@ -1,5 +1,5 @@
 /**
- * PlanWizardScreen — "Armar mi plan": four guided steps (period, accounts,
+ * PlanWizardScreen — "Armar mi plan": three guided steps (period,
  * income, split) that end by saving the split as budgets.
  * Ported from `design/src/wizard.jsx`, wired through `usePlanWizard`.
  */
@@ -9,22 +9,22 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Heading, IconButton, Sheet, StepProgress, Text } from '@/components/ui';
 import {
-  NewAccountForm,
-  PlanAccountsStep,
+  notifySuccess,
+  PeriodForm,
   PlanCongrats,
   PlanIncomeStep,
   PlanPeriodStep,
   PlanSplitStep,
 } from '@/components/features';
+import { usePeriodCounts } from '@/hooks/usePeriodCounts';
 import { PLAN_STEP, usePlanWizard } from '@/hooks/usePlanWizard';
-import { AccountType } from '@/types/AccountType';
-import { cashFormatRounded } from '@/utils/formatting';
+import type { PeriodPayload } from '@/services/periodService';
+import { cashFormatRounded, formatPeriod } from '@/utils/formatting';
 import { sameName } from '@/utils/plan';
 
 /** Heading of each working step, in order. */
 const STEPS = [
-  { title: '¿Cada cuánto planeas?', sub: 'Elige el periodo de tu plan de presupuesto.' },
-  { title: '¿Qué cuentas incluyes?', sub: 'Selecciona el dinero que entra en este plan.' },
+  { title: '¿Para qué periodo es tu plan?', sub: 'Elige un periodo existente o crea uno nuevo.' },
   { title: '¿Cuánto ingresa?', sub: 'Captura el ingreso que vas a repartir.' },
   { title: 'Reparte tu ingreso', sub: 'Asigna un monto o porcentaje a cada presupuesto recurrente.' },
 ];
@@ -33,8 +33,11 @@ const STEPS = [
 export function PlanWizardScreen() {
   const router = useRouter();
   const wizard = usePlanWizard();
-  const { step, accountsApi } = wizard;
-  const [accountFormOpen, setAccountFormOpen] = useState(false);
+  const { step, period, periodsApi } = wizard;
+  const counts = usePeriodCounts();
+  const [periodFormOpen, setPeriodFormOpen] = useState(false);
+  // Bumped on every open so the form remounts with fresh values.
+  const [periodFormKey, setPeriodFormKey] = useState(0);
 
   const isDone = step === PLAN_STEP.done;
   const { back } = wizard;
@@ -53,22 +56,30 @@ export function PlanWizardScreen() {
   );
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  const closeAccountForm = () => { setAccountFormOpen(false); accountsApi.clearFieldErrors(); };
+  const openPeriodForm = () => {
+    periodsApi.clearFieldErrors();
+    setPeriodFormKey((k) => k + 1);
+    setPeriodFormOpen(true);
+  };
+  const closePeriodForm = () => { setPeriodFormOpen(false); periodsApi.clearFieldErrors(); };
 
-  /** Creates the account and adds it to the plan. */
-  const createAccount = async (account: AccountType) => {
-    const created = await accountsApi.createAccount(account);
-    if (created) wizard.selectAccount(created);
+  /** Creates the period, picks it for the plan and confirms it. */
+  const createPeriod = async (payload: PeriodPayload) => {
+    const created = await periodsApi.createPeriod(payload);
+    if (created) {
+      wizard.setPeriodId(created.id);
+      notifySuccess({ title: 'Periodo creado', subtitle: formatPeriod(created.start_date, created.end_date) });
+    }
     return created;
   };
 
-  if (isDone) {
+  if (isDone && period) {
     const savingsBudget = wizard.recurrentBudgets.find((r) => sameName(r.name, 'Ahorro'));
     const savingsRow = wizard.rows.find((r) => r.recurrent_budget_id === savingsBudget?.id);
     return (
       <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-surface">
         <PlanCongrats
-          period={wizard.period}
+          period={period}
           income={wizard.income}
           allocated={wizard.allocated}
           budgetCount={wizard.rows.filter((r) => r.amount > 0).length}
@@ -118,22 +129,25 @@ export function PlanWizardScreen() {
         contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 4, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        {step === PLAN_STEP.period && <PlanPeriodStep period={wizard.period} onChange={wizard.setPeriod} />}
-        {step === PLAN_STEP.accounts && (
-          <PlanAccountsStep
-            accounts={wizard.accounts}
-            isSelected={wizard.isSelected}
-            onToggle={wizard.toggleAccount}
-            total={wizard.accountsTotal}
-            onAddAccount={() => { accountsApi.clearFieldErrors(); setAccountFormOpen(true); }}
+        {step === PLAN_STEP.period && (
+          <PlanPeriodStep
+            periods={periodsApi.periods}
+            selectedId={period?.id ?? null}
+            onSelect={wizard.setPeriodId}
+            counts={counts}
+            onNewPeriod={openPeriodForm}
+            errorMessage={periodFormOpen ? null : periodsApi.error?.message}
           />
         )}
-        {step === PLAN_STEP.income && (
+        {step === PLAN_STEP.income && period && (
           <PlanIncomeStep
             income={wizard.income}
             onChange={wizard.setIncome}
-            period={wizard.period}
+            period={period}
             accountsTotal={wizard.accountsTotal}
+            accounts={wizard.accounts}
+            selectedAccount={wizard.incomeAccount}
+            onAccountChange={wizard.setIncomeAccount}
           />
         )}
         {isSplit && (
@@ -148,7 +162,9 @@ export function PlanWizardScreen() {
             onAddRow={wizard.addRow}
             onSuggest={wizard.applySuggestion}
             onClear={wizard.clearAmounts}
-            onRetryRecurrentBudgets={wizard.refreshRecurrentBudgets}
+            loadingRecurrentBudgets={wizard.recurrentBudgetsLoading}
+            recurrentBudgetsError={wizard.recurrentBudgetsError?.message}
+            onRetryRecurrentBudgets={wizard.reloadRecurrentBudgets}
           />
         )}
       </ScrollView>
@@ -169,13 +185,15 @@ export function PlanWizardScreen() {
         </Button>
       </View>
 
-      <Sheet open={accountFormOpen} onClose={closeAccountForm} title="Nueva cuenta">
-        <NewAccountForm
-          onSubmit={createAccount}
-          onDone={closeAccountForm}
-          fieldErrors={accountsApi.fieldErrors}
-          errorMessage={accountsApi.error?.message}
-          loading={accountsApi.loading}
+      <Sheet open={periodFormOpen} onClose={closePeriodForm} title="Nuevo periodo">
+        <PeriodForm
+          key={periodFormKey}
+          periods={periodsApi.periods}
+          onSubmit={createPeriod}
+          onDone={closePeriodForm}
+          fieldErrors={periodsApi.fieldErrors}
+          errorMessage={periodsApi.error?.message}
+          loading={periodsApi.loading}
         />
       </Sheet>
     </SafeAreaView>
