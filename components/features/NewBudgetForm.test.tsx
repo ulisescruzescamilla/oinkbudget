@@ -7,6 +7,8 @@ jest.mock('@gorhom/bottom-sheet', () => {
   const { TextInput } = require('react-native');
   return { BottomSheetTextInput: TextInput };
 });
+// The slider's gestures need a native root view, which these tests don't mount.
+jest.mock('@/components/ui/Slider', () => ({ Slider: () => null }));
 jest.mock('@/hooks/useCategories');
 
 const mockUseCategories = useCategories as jest.Mock;
