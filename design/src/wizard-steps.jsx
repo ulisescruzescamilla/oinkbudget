@@ -181,7 +181,7 @@ function StepIngreso({ income, setIncome, period, accTotal, accounts, accSel, in
 }
 
 /* =================== STEP 4 · REPARTO =================== */
-function StepReparto({ income, rows, setRowAmt, removeRow, addRow, mode, setMode, allocated, remaining, applyTemplate, dark, listState = "ready", listError, onRetry }) {
+function StepReparto({ income, rows, setRowAmt, removeRow, addRow, mode, setMode, allocated, remaining, applyTemplate, dark }) {
   const pctOf = (a) => income > 0 ? Math.round(a / income * 100) : 0;
   const segs = rows.filter(r => r.amt > 0);
   const usedCats = rows.map(r => r.cat);
@@ -191,31 +191,31 @@ function StepReparto({ income, rows, setRowAmt, removeRow, addRow, mode, setMode
     <div className="wiz-pad">
       {/* summary */}
       <div className="card reparto-sum">
-        <div className="card-h" style={{ marginBottom: 8 }}>
+        <div className="card-h">
           <h3>Repartes tu ingreso</h3>
-          <div className="seg" style={{ padding: 3 }}>
-            <button className={mode === "amt" ? "on" : ""} onClick={() => setMode("amt")} style={{ padding: "6px 12px" }}>$</button>
-            <button className={mode === "pct" ? "on" : ""} onClick={() => setMode("pct")} style={{ padding: "6px 12px" }}>%</button>
+          <div className="seg">
+            <button className={mode === "amt" ? "on" : ""} onClick={() => setMode("amt")}>$</button>
+            <button className={mode === "pct" ? "on" : ""} onClick={() => setMode("pct")}>%</button>
           </div>
         </div>
         <div className="big money">{fmt0(income)}</div>
-        <div className="alloc-bar" style={{ margin: "13px 0 0" }}>
+        <div className="alloc-bar">
           {segs.map((r, i) => (
             <i key={i} title={r.cat} style={{ width: (r.amt / income * 100) + "%", background: catColor(r.cat, 0.62, 0.17) }} />
           ))}
         </div>
         <div className="reparto-meta">
-          <div className="m"><div className="k">Asignado</div><div className="v money" style={{ color: "var(--primary)" }}>{fmt0(allocated)} · {pctOf(allocated)}%</div></div>
-          <div className="m"><div className="k">Sin asignar</div><div className="v money" style={{ color: remaining > 0 ? "var(--text)" : "var(--income)" }}>{fmt0(remaining)}</div></div>
+          <div className="m"><div className="k">Asignado</div><div className="v money">{fmt0(allocated)} · {pctOf(allocated)}%</div></div>
+          <div className="m"><div className="k">Sin asignar</div><div className="v money">{fmt0(remaining)}</div></div>
         </div>
       </div>
 
       {/* template / reset */}
-      <div className="stack" style={{ gap: 2, padding: "0 2px" }}>
-        <button className="btn btn-soft btn-block" style={{ padding: "11px 14px", fontSize: 13.5 }} onClick={() => applyTemplate("suggest")}>
+      <div className="stack">
+        <button className="btn btn-soft btn-block" onClick={() => applyTemplate("suggest")}>
           <Icon name="bolt" size={16} sw={2.3} /> Sugerir reparto
         </button>
-        <button className="btn btn-text btn-block" style={{ fontSize: 13.5 }} onClick={() => applyTemplate("clear")}>
+        <button className="btn btn-text btn-block" onClick={() => applyTemplate("clear")}>
           Vaciar reparto
         </button>
       </div>
@@ -234,19 +234,9 @@ function StepReparto({ income, rows, setRowAmt, removeRow, addRow, mode, setMode
         )}
       </div>
 
-      {/* recurrent budgets not loaded: loading, failed or none created */}
-      {listState === "loading" && <p className="sub" style={{ padding: "0 4px" }}>Cargando presupuestos recurrentes…</p>}
-      {listState === "error" && (
-        <div className="stack" style={{ gap: 4 }}>
-          <p className="sub" style={{ padding: "0 4px" }}>{listError || "No se pudieron cargar los presupuestos recurrentes."}</p>
-          <button className="btn btn-block" onClick={onRetry}><Icon name="swap" size={17} sw={2.2} /> Reintentar</button>
-        </div>
-      )}
-      {listState === "empty" && <p className="sub" style={{ padding: "0 4px" }}>Aún no tienes presupuestos recurrentes. Créalos desde el menú de ajustes.</p>}
-
       {/* add category */}
-      {listState === "ready" && available.length > 0 && (
-        <div className="stack" style={{ gap: 9 }}>
+      {available.length > 0 && (
+        <div className="stack">
           <span className="eyebrow" style={{ padding: "4px 4px 0" }}>Agregar presupuesto recurrente</span>
           <div className="addcat">
             {available.map(c => (
